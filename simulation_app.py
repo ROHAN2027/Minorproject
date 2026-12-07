@@ -13,17 +13,11 @@ Requirements:
 
 import os
 import sys
-import math
-import glob
-import torch
+import uuid
 import numpy as np
 import pandas as pd
 import streamlit as st
-import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 from datetime import datetime, timedelta
-from copy import deepcopy
-from collections import deque
 from io import BytesIO
 import socket
 import json
@@ -33,7 +27,8 @@ import time
 # Path Setup
 # ============================================================
 MAIN_PATH = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, MAIN_PATH)
+if MAIN_PATH not in sys.path:
+    sys.path.insert(0, MAIN_PATH)
 
 # Create .env if not exists
 env_file = os.path.join(MAIN_PATH, '.env')
@@ -42,7 +37,21 @@ if not os.path.exists(env_file):
         f.write(f'MAIN_PATH={MAIN_PATH}\n')
 os.environ['MAIN_PATH'] = MAIN_PATH
 
-from utils.core import linear_scaling, inverse_linear_scaling, risk_index, time_in_range
+
+def _compute_risk_index(bg_values):
+    """Compute Kovatchev LBGI, HBGI, and total Risk Index without heavy imports."""
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        bg_arr = np.array(bg_values, dtype=np.float64)
+        bg_arr = np.maximum(bg_arr, 1.0)
+        f_bg = 1.509 * (np.log(bg_arr) ** 1.084 - 5.381)
+        rl = 10.0 * (f_bg[f_bg < 0] ** 2)
+        rh = 10.0 * (f_bg[f_bg > 0] ** 2)
+        lbgi = float(np.nan_to_num(np.mean(rl))) if rl.size > 0 else 0.0
+        hbgi = float(np.nan_to_num(np.mean(rh))) if rh.size > 0 else 0.0
+        ri = lbgi + hbgi
+    return lbgi, hbgi, ri
 
 # ============================================================
 # Page Config & Custom CSS
@@ -260,8 +269,9 @@ def get_available_patients():
 # Food Vision Integration
 # ============================================================
 
+@st.cache_resource(show_spinner=False)
 def _load_food_vision():
-    """Lazily import food_vision module and return it."""
+    """Lazily import food_vision module and cache the module reference."""
     try:
         import food_vision
         return food_vision
@@ -269,6 +279,16 @@ def _load_food_vision():
         return None
     except Exception:
         return None
+
+
+@st.cache_data(show_spinner=False)
+def _get_cached_food_list():
+    """Return and cache sorted food names from food_database."""
+    try:
+        from food_database import get_food_list
+        return get_food_list()
+    except ImportError:
+        return []
 
 
 def _has_groq_key():
@@ -308,10 +328,12 @@ def _analyze_photo(image_source, food_list, get_food_info_fn):
         return f"Analysis failed: {type(e).__name__} — {e}"
 
 
+@st.cache_data(ttl=300, show_spinner=False)
 def _get_lan_ip():
-    """Retrieve the primary local IP address of this machine."""
+    """Retrieve and cache the primary local IP address of this machine."""
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.5)
         s.connect(("8.8.8.8", 80))
         ip = s.getsockname()[0]
         s.close()
@@ -327,8 +349,9 @@ def _get_lan_ip():
         return "127.0.0.1"
 
 
+@st.cache_data(show_spinner=False)
 def _generate_qr_code(url):
-    """Generate PNG bytes of a QR code for the given URL."""
+    """Generate and cache PNG bytes of a QR code for the given URL."""
     try:
         import qrcode
         qr = qrcode.QRCode(
@@ -486,6 +509,7 @@ def _render_scan_tab(meal_name, food_list, get_food_info_fn, food_options):
                             mobile_bytes = BytesIO(f.read())
                         result = _analyze_photo(mobile_bytes, food_list, get_food_info_fn)
                         st.session_state[result_key] = result
+                        st.session_state.pop(f"scan_edit_{meal_name}", None)
                         st.session_state[accepted_key] = False
                     except Exception as e:
                         st.error(f"Failed to read mobile photo: {e}")
@@ -571,6 +595,7 @@ def _render_scan_tab(meal_name, food_list, get_food_info_fn, food_options):
                 photo.seek(0)
                 result = _analyze_photo(photo, food_list, get_food_info_fn)
                 st.session_state[result_key] = result
+                st.session_state.pop(f"scan_edit_{meal_name}", None)
                 # Reset accepted state when re-analyzing
                 st.session_state[accepted_key] = False
 
@@ -628,11 +653,14 @@ def _render_scan_tab(meal_name, food_list, get_food_info_fn, food_options):
     """, unsafe_allow_html=True)
 
     # --- Editable item table ---
-    # Store editable values in session state
+    # Store editable values in session state with stable unique item IDs
     edit_key = f"scan_edit_{meal_name}"
-    if edit_key not in st.session_state or len(st.session_state[edit_key]) != len(meal_items):
+    next_uid_key = f"scan_next_uid_{meal_name}"
+    if edit_key not in st.session_state:
+        base_uid = st.session_state.get(next_uid_key, 0)
         st.session_state[edit_key] = [
             {
+                "uid": base_uid + idx,
                 "food_name": it["food_name"],
                 "qty": it["quantity"],
                 "carbs_per_unit": it["carbs_per_unit"],
@@ -640,8 +668,9 @@ def _render_scan_tab(meal_name, food_list, get_food_info_fn, food_options):
                 "badge": it["confidence_badge"],
                 "detected_as": it["detected_as"],
             }
-            for it in meal_items
+            for idx, it in enumerate(meal_items)
         ]
+        st.session_state[next_uid_key] = base_uid + len(meal_items)
 
     # Table header
     h1, h2, h3, h4, h5, h6 = st.columns([2.5, 0.8, 1.0, 1.0, 0.8, 0.5])
@@ -663,13 +692,14 @@ def _render_scan_tab(meal_name, food_list, get_food_info_fn, food_options):
     recalc_total = 0.0
 
     for i, ed_item in enumerate(edited_items):
+        uid = ed_item.get("uid", i)
         c1, c2, c3, c4, c5, c6 = st.columns([2.5, 0.8, 1.0, 1.0, 0.8, 0.5])
 
         with c1:
             new_name = st.text_input(
-                f"Name {i}",
+                f"Name {uid}",
                 value=ed_item["food_name"],
-                key=f"scan_name_{meal_name}_{i}",
+                key=f"scan_name_{meal_name}_{uid}",
                 label_visibility="collapsed",
                 help=f"AI detected: {ed_item['detected_as']}"
             )
@@ -677,20 +707,20 @@ def _render_scan_tab(meal_name, food_list, get_food_info_fn, food_options):
 
         with c2:
             new_qty = st.number_input(
-                f"Qty {i}",
+                f"Qty {uid}",
                 min_value=0.0, max_value=50.0, step=0.5,
                 value=float(ed_item["qty"]),
-                key=f"scan_qty_{meal_name}_{i}",
+                key=f"scan_qty_{meal_name}_{uid}",
                 label_visibility="collapsed"
             )
             ed_item["qty"] = new_qty
 
         with c3:
             new_carbs = st.number_input(
-                f"Carbs {i}",
+                f"Carbs {uid}",
                 min_value=0.0, max_value=500.0, step=1.0,
                 value=float(ed_item["carbs_per_unit"]),
-                key=f"scan_carbs_{meal_name}_{i}",
+                key=f"scan_carbs_{meal_name}_{uid}",
                 label_visibility="collapsed"
             )
             ed_item["carbs_per_unit"] = new_carbs
@@ -719,15 +749,20 @@ def _render_scan_tab(meal_name, food_list, get_food_info_fn, food_options):
             )
 
         with c6:
-            if st.button("🗑️", key=f"scan_del_{meal_name}_{i}", help="Remove item"):
-                items_to_remove.append(i)
+            if st.button("🗑️", key=f"scan_del_{meal_name}_{uid}", help="Remove item"):
+                items_to_remove.append((i, uid))
 
     # Remove items
     if items_to_remove:
-        for idx in sorted(items_to_remove, reverse=True):
+        for idx, uid in sorted(items_to_remove, key=lambda x: x[0], reverse=True):
             edited_items.pop(idx)
+            for k_prefix in ("scan_name", "scan_qty", "scan_carbs"):
+                st.session_state.pop(f"{k_prefix}_{meal_name}_{uid}", None)
         st.session_state[edit_key] = edited_items
         st.rerun()
+
+    if not edited_items:
+        st.info("All detected items removed. Click Re-scan or switch to Manual Entry.")
 
     # --- Accept / Use Items Button ---
     st.markdown(f"""
@@ -825,7 +860,7 @@ def _populate_manual_from_scan(meal_name, scan_items, food_list, get_food_info_f
     st.session_state[f'{meal_name}_last_calc_carbs'] = -1
 
 
-def create_sim_args(patient_id, meal_amounts, meal_times_minutes, duration_hours=30.0):
+def create_sim_args(patient_id, meal_amounts, meal_times_minutes, duration_hours=30.0, meal_variance_pct=0.0):
     """Create args namespace for simulation."""
     class Args:
         pass
@@ -919,29 +954,38 @@ def create_sim_args(patient_id, meal_amounts, meal_times_minutes, duration_hours
     args.target_action_std = 0.2
     args.target_action_lim = 0.5
 
-    # Meal configuration - deterministic for simulation
+    # Meal configuration - deterministic or ±variation% uniform random
+    # RandomScenario samples uniform(mbar - 3*msd, mbar + 3*msd), so msd = (mbar * pct/100) / 3
     # meal_amounts = [breakfast_carbs, snack1, lunch_carbs, snack2, dinner_carbs, snack3]
     args.meal_amount = meal_amounts
     args.meal_time = meal_times_minutes
-    args.meal_variance = [1e-8, 1e-8, 1e-8, 1e-8, 1e-8, 1e-8]
+    if meal_variance_pct and meal_variance_pct > 0:
+        frac = float(meal_variance_pct) / 100.0
+        args.meal_variance = [
+            max((amt * frac) / 3.0, 1e-8) if amt > 0 else 1e-8
+            for amt in meal_amounts
+        ]
+    else:
+        args.meal_variance = [1e-8, 1e-8, 1e-8, 1e-8, 1e-8, 1e-8]
     args.time_variance = [1e-8, 1e-8, 1e-8, 1e-8, 1e-8, 1e-8]
     args.meal_prob = [1 if meal_amounts[0] > 0 else -1, -1,
                       1 if meal_amounts[2] > 0 else -1, -1,
                       1 if meal_amounts[4] > 0 else -1, -1]
 
-    # Experiment dir (temporary)
     import tempfile
-    args.experiment_dir = tempfile.mkdtemp()
+    args.experiment_dir = tempfile.gettempdir()
     args.folder_id = 'simulation'
     args.main_dir = MAIN_PATH
 
     return args
 
 
-def load_model(actor_path, critic_path, args, device='cpu'):
-    """Load trained G2P2C model."""
+@st.cache_resource(show_spinner=False)
+def load_model(actor_path, critic_path, _args, device='cpu'):
+    """Load and cache trained G2P2C model."""
+    import torch
     from agents.g2p2c.models import ActorCritic
-    policy = ActorCritic(args, load=True, actor_path=actor_path,
+    policy = ActorCritic(_args, load=True, actor_path=actor_path,
                          critic_path=critic_path, device=device)
     policy.to(device)
     policy.eval()
@@ -950,11 +994,19 @@ def load_model(actor_path, critic_path, args, device='cpu'):
 
 def run_simulation(policy, args, device='cpu', seed=100, duration_hours=30.0, auto_extend_recovery=False):
     """Run a multi-hour simulation (default 30h) and collect data."""
+    import tempfile
+    mpl_dir = os.path.join(tempfile.gettempdir(), 'g2p2c_mplconfig')
+    os.makedirs(mpl_dir, exist_ok=True)
+    os.environ.setdefault('MPLCONFIGDIR', mpl_dir)
+
+    from gym.envs.registration import registry as _gym_registry
+    if 'simglucose' not in sys.modules and 'simglucose-v0' in _gym_registry.env_specs:
+        _gym_registry.env_specs.pop('simglucose-v0', None)
+
+    import torch
     from utils.core import get_env, custom_reward
     from utils.pumpAction import Pump
     from utils.statespace import StateSpace
-    from utils.reward_func import composite_reward
-    import time as _time
 
     patients = (
         [f'adolescent#0{str(i).zfill(2)}' for i in range(1, 11)] +
@@ -963,7 +1015,7 @@ def run_simulation(policy, args, device='cpu', seed=100, duration_hours=30.0, au
     )
     patient_name = patients[args.patient_id]
     # Use unique env_id each run to avoid "Cannot re-register" error
-    unique_id = int(_time.time() * 1000) % 1000000
+    unique_id = uuid.uuid4().hex[:8]
     env_id = f'simglucose-sim-{seed}-{unique_id}-v0'
 
     env = get_env(args, patient_name=patient_name, env_id=env_id,
@@ -1044,41 +1096,72 @@ def run_simulation(policy, args, device='cpu', seed=100, duration_hours=30.0, au
             if len(glucose_data) >= 3 and all(g <= 180 for g in glucose_data[-3:]):
                 break
 
+    delivered_meals = [
+        {"time": t_str, "carbs": round(float(c), 1)}
+        for t_str, c in zip(time_data, meal_data)
+        if c > 0
+    ]
+
     return {
         'glucose': glucose_data,
         'insulin': insulin_data,
         'meals': meal_data,
         'time': time_data,
+        'delivered_meals': delivered_meals,
     }
 
 
 def compute_clinical_metrics(glucose_data):
-    """Compute clinical metrics from glucose trace."""
-    bg = np.array(glucose_data)
+    """Compute clinical glycemic control metrics from a glucose trace."""
+    bg = np.array(glucose_data, dtype=np.float64)
     total = len(bg)
 
     if total == 0:
         return {}
 
-    # Time in ranges
-    tir = np.sum((bg >= 70) & (bg <= 180)) / total * 100
-    tar_l1 = np.sum((bg > 180) & (bg <= 250)) / total * 100
-    tar_l2 = np.sum(bg > 250) / total * 100
-    tbr_l1 = np.sum((bg >= 54) & (bg < 70)) / total * 100
-    tbr_l2 = np.sum(bg < 54) / total * 100
+    mean_bg = float(np.mean(bg))
+    std_bg = float(np.std(bg))
+    cv = (std_bg / mean_bg * 100.0) if mean_bg > 0 else 0.0
 
-    # Risk indices
-    LBGI, HBGI, RI = risk_index(glucose_data, len(glucose_data))
+    # Time in / above / below ranges (%)
+    tir = float(np.sum((bg >= 70) & (bg <= 180)) / total * 100.0)
+    tar = float(np.sum(bg > 180) / total * 100.0)
+    tbr = float(np.sum(bg < 70) / total * 100.0)
+    tar_l1 = float(np.sum((bg > 180) & (bg <= 250)) / total * 100.0)
+    tar_l2 = float(np.sum(bg > 250) / total * 100.0)
+    tbr_l1 = float(np.sum((bg >= 54) & (bg < 70)) / total * 100.0)
+    tbr_l2 = float(np.sum(bg < 54) / total * 100.0)
+
+    # Risk indices (Kovatchev)
+    LBGI, HBGI, RI = _compute_risk_index(glucose_data)
 
     return {
+        'Mean Blood Glucose': f'{mean_bg:.2f} mg/dL',
+        'Time In Range': f'{tir:.2f}%',
+        'TAR': f'{tar:.2f}%',
+        'TBR': f'{tbr:.2f}%',
+        'CV': f'{cv:.2f}%',
         'TAR Level 2': f'{tar_l2:.2f}%',
         'TAR Level 1': f'{tar_l1:.2f}%',
-        'Time In Range': f'{tir:.2f}%',
         'TBR Level 1': f'{tbr_l1:.2f}%',
         'TBR Level 2': f'{tbr_l2:.2f}%',
         'Risk Index': f'{RI:.2f}',
         'LBGI': f'{LBGI:.2f}',
         'HBGI': f'{HBGI:.2f}',
+        'numeric': {
+            'mean_bg': round(mean_bg, 2),
+            'tir': round(tir, 2),
+            'tar': round(tar, 2),
+            'tbr': round(tbr, 2),
+            'cv': round(cv, 2),
+            'lbgi': round(LBGI, 2),
+            'hbgi': round(HBGI, 2),
+            'ri': round(RI, 2),
+            'tar_l1': round(tar_l1, 2),
+            'tar_l2': round(tar_l2, 2),
+            'tbr_l1': round(tbr_l1, 2),
+            'tbr_l2': round(tbr_l2, 2),
+        },
     }
 
 
@@ -1182,11 +1265,12 @@ def compute_meal_recovery_times(sim_data, meal_config):
 
     return recovery_results
 
-    return recovery_results
-
 
 def create_simulation_chart(sim_data):
     """Create the glucose + insulin chart matching the reference design."""
+    import plotly.graph_objects as go
+    from plotly.subplots import make_subplots
+
     glucose = sim_data['glucose']
     insulin = sim_data['insulin']
     meals = sim_data['meals']
@@ -1389,6 +1473,28 @@ def main():
         """)
         st.stop()
 
+    def _apply_scenario_preset():
+        preset = st.session_state.get('scenario_preset', '')
+        if preset.startswith('Report:'):
+            preset_meals = {
+                'Breakfast': (60.0, '07:30'),
+                'Lunch': (50.0, '14:00'),
+                'Dinner': (70.0, '20:00'),
+            }
+            for m_name, (m_carbs, m_time_str) in preset_meals.items():
+                st.session_state[f'meal_items_{m_name}'] = [0]
+                st.session_state[f'meal_next_id_{m_name}'] = 1
+                st.session_state[f'{m_name}_0_food'] = '-- Custom (enter carbs manually) --'
+                st.session_state[f'{m_name}_0_prev_food'] = '-- Custom (enter carbs manually) --'
+                st.session_state[f'{m_name}_0_unit'] = 'grams'
+                st.session_state[f'{m_name}_0_qty'] = 1.0
+                st.session_state[f'{m_name}_0_rate'] = m_carbs
+                st.session_state[f'{m_name}_carbs'] = int(m_carbs)
+                st.session_state[f'{m_name}_last_calc_carbs'] = int(m_carbs)
+                st.session_state[f'{m_name}_time'] = datetime.strptime(m_time_str, '%H:%M').time()
+            st.session_state['horizon_choice'] = '30 Hours (+6h Post-Dinner) [Recommended]'
+            st.session_state['meal_variation_pct'] = 25 if 'Variation' in preset else 0
+
     # --- Control Panel ---
     col1, col2, col3, col4 = st.columns([1, 1, 1.2, 1.5])
 
@@ -1408,30 +1514,71 @@ def main():
 
     with col4:
         st.markdown('<p class="input-label">Simulation Horizon ⏱️</p>', unsafe_allow_html=True)
+        horizon_options = [
+            '30 Hours (+6h Post-Dinner) [Recommended]',
+            '28 Hours (+4h Post-Dinner)',
+            '32 Hours (+8h Post-Dinner)',
+            'Auto-Extend (Until Full Recovery)',
+            '24 Hours (Standard Day)',
+        ]
+        if 'horizon_choice' not in st.session_state:
+            st.session_state['horizon_choice'] = horizon_options[0]
         horizon_choice = st.selectbox(
             'Simulation Horizon',
-            [
-                '30 Hours (+6h Post-Dinner) [Recommended]',
-                '28 Hours (+4h Post-Dinner)',
-                '32 Hours (+8h Post-Dinner)',
-                'Auto-Extend (Until Full Recovery)',
-                '24 Hours (Standard Day)',
-            ],
-            index=0,
+            horizon_options,
+            key='horizon_choice',
             label_visibility='collapsed',
             help='Extends simulation past midnight into the next morning so dinners have enough time to balance and return to target range (70-180 mg/dL).'
+        )
+
+    # --- Scenario Preset & Meal Variation Controls ---
+    sc_col1, sc_col2, sc_col3 = st.columns([2.2, 1.0, 0.8])
+    with sc_col1:
+        st.markdown('<p class="input-label">Scenario Preset</p>', unsafe_allow_html=True)
+        preset_options = [
+            'Custom Meal Protocol',
+            'Report: Normal Meal (30h | B:60g@07:30, L:50g@14:00, D:70g@20:00)',
+            'Report: Meal Variation ±25% (30h | B:60g@07:30, L:50g@14:00, D:70g@20:00)',
+        ]
+        scenario_preset = st.selectbox(
+            'Scenario Preset',
+            preset_options,
+            key='scenario_preset',
+            on_change=_apply_scenario_preset,
+            label_visibility='collapsed',
+        )
+    with sc_col2:
+        st.markdown('<p class="input-label">Random Meal Variation (±%)</p>', unsafe_allow_html=True)
+        if 'meal_variation_pct' not in st.session_state:
+            st.session_state['meal_variation_pct'] = 0
+        meal_variation_pct = st.number_input(
+            'Meal Variation (%)',
+            min_value=0, max_value=50, step=5,
+            key='meal_variation_pct',
+            label_visibility='collapsed',
+            help='0% = exact meal carbs; 25% = ±25% random uniform variation per meal.'
+        )
+    with sc_col3:
+        st.markdown('<p class="input-label">Random Seed</p>', unsafe_allow_html=True)
+        sim_seed = st.number_input(
+            'Random Seed',
+            min_value=0, max_value=100000, step=1,
+            value=42,
+            key='sim_seed',
+            label_visibility='collapsed',
+            help='Controls patient initialization and ±% random meal variation.'
         )
 
     # --- Meal Protocol with Food Selection ---
     st.markdown('<p class="section-header">Meal protocol</p>', unsafe_allow_html=True)
 
     # Import food database
-    try:
-        from food_database import FOOD_DATABASE, get_food_info, calculate_carbs, get_food_list
-        food_list = get_food_list()
+    food_list = _get_cached_food_list()
+    if food_list:
+        from food_database import get_food_info
         has_food_db = True
-    except ImportError:
-        food_list = []
+    else:
+        get_food_info = None
         has_food_db = False
 
     # Check food vision availability
@@ -1596,9 +1743,8 @@ def main():
                         st.markdown(f'<div style="padding-top:8px;font-weight:600;color:#68d391;font-size:13px;">{item_carbs:.0f}g</div>', unsafe_allow_html=True)
 
                     with c6:
-                        if len(item_ids) > 1:
-                            if st.button('🗑️', key=f'del_{meal_name}_{item_id}', help='Remove this food item'):
-                                item_to_remove = item_id
+                        if st.button('🗑️', key=f'del_{meal_name}_{item_id}', help='Remove this food item'):
+                            item_to_remove = item_id
 
                     if not is_custom:
                         meal_item_details.append(f"{quantity:g}x {selected_food} ({item_carbs:.0f}g)")
@@ -1607,7 +1753,12 @@ def main():
 
                 if item_to_remove is not None:
                     st.session_state[items_key].remove(item_to_remove)
+                    for suffix in ('food', 'unit', 'qty', 'rate', 'prev_food'):
+                        st.session_state.pop(f'{meal_name}_{item_to_remove}_{suffix}', None)
                     st.rerun()
+
+                if not item_ids:
+                    st.info(f"No food items in {meal_name} (0g). Click '➕ Add Food to {meal_name}' or enter carbs below.")
 
                 # Add Item Button & Combination Summary
                 add_col1, add_col2 = st.columns([1.5, 4])
@@ -1661,10 +1812,12 @@ def main():
             if st.session_state.get(carbs_key) != int(auto_carbs):
                 st.caption(f'⚠️ Manually overridden (Calculated sum: {int(auto_carbs)}g)')
         with ct2:
+            time_key = f'{meal_name}_time'
+            if time_key not in st.session_state:
+                st.session_state[time_key] = datetime.strptime(default_time, '%H:%M').time()
             time_val = st.time_input(
                 f'{meal_name} Time',
-                value=datetime.strptime(default_time, '%H:%M').time(),
-                key=f'{meal_name}_time'
+                key=time_key
             )
 
         st.markdown('</div>', unsafe_allow_html=True)
@@ -1680,27 +1833,27 @@ def main():
     run_clicked = st.button('▶ Run', use_container_width=True, type='primary')
     st.markdown('</div>', unsafe_allow_html=True)
 
+    # Determine simulation horizon from user selection
+    if '30 Hours' in horizon_choice:
+        sim_hours = 30.0
+        auto_ext = False
+    elif '28 Hours' in horizon_choice:
+        sim_hours = 28.0
+        auto_ext = False
+    elif '32 Hours' in horizon_choice:
+        sim_hours = 32.0
+        auto_ext = False
+    elif 'Auto-Extend' in horizon_choice:
+        sim_hours = 24.0
+        auto_ext = True
+    else:
+        sim_hours = 24.0
+        auto_ext = False
+
     # --- Run Simulation ---
     if run_clicked:
         with st.spinner('🔄 Loading model and running simulation...'):
             try:
-                # Determine simulation horizon from user selection
-                if '30 Hours' in horizon_choice:
-                    sim_hours = 30.0
-                    auto_ext = False
-                elif '28 Hours' in horizon_choice:
-                    sim_hours = 28.0
-                    auto_ext = False
-                elif '32 Hours' in horizon_choice:
-                    sim_hours = 32.0
-                    auto_ext = False
-                elif 'Auto-Extend' in horizon_choice:
-                    sim_hours = 24.0
-                    auto_ext = True
-                else:
-                    sim_hours = 24.0
-                    auto_ext = False
-
                 # Build meal arrays for the scenario
                 # Format: [breakfast, snack1, lunch, snack2, dinner, snack3]
                 meal_amounts = [
@@ -1721,12 +1874,13 @@ def main():
                         meal_config['Dinner']['time_minutes'],
                         0
                     ],
-                    duration_hours=sim_hours if not auto_ext else 36.0
+                    duration_hours=sim_hours if not auto_ext else 36.0,
+                    meal_variance_pct=meal_variation_pct,
                 )
 
                 device = 'cpu'
 
-                # Load model
+                # Load model (cached)
                 policy = load_model(
                     selected_patient['actor_path'],
                     selected_patient['critic_path'],
@@ -1735,7 +1889,7 @@ def main():
 
                 # Run simulation with chosen duration horizon
                 sim_data = run_simulation(
-                    policy, args, device, seed=42,
+                    policy, args, device, seed=int(sim_seed),
                     duration_hours=sim_hours,
                     auto_extend_recovery=auto_ext
                 )
@@ -1744,6 +1898,8 @@ def main():
                 st.session_state['sim_data'] = sim_data
                 st.session_state['sim_done'] = True
                 st.session_state['meal_config'] = meal_config
+                st.session_state['sim_variation_pct'] = meal_variation_pct
+                st.session_state['sim_patient_name'] = selected_patient['name']
 
             except Exception as e:
                 st.error(f"Simulation failed: {str(e)}")
@@ -1754,8 +1910,17 @@ def main():
     if st.session_state.get('sim_done', False):
         sim_data = st.session_state['sim_data']
         saved_meal_config = st.session_state.get('meal_config', meal_config)
+        saved_var_pct = st.session_state.get('sim_variation_pct', 0)
+        saved_patient_name = st.session_state.get('sim_patient_name', selected_patient['name'])
 
         st.markdown("---")
+
+        # Show delivered meal amounts (especially useful under ±25% random variation)
+        delivered = sim_data.get('delivered_meals', [])
+        if delivered:
+            meals_str = " | ".join(f"{m['time']}: {m['carbs']}g" for m in delivered)
+            var_label = f" (±{saved_var_pct}% random variation)" if saved_var_pct > 0 else " (Fixed)"
+            st.caption(f"Subject: **{saved_patient_name}** | Delivered Meals{var_label}: {meals_str}")
 
         # Glucose & Insulin Chart
         fig = create_simulation_chart(sim_data)
@@ -1780,67 +1945,100 @@ def main():
 
         metrics = compute_clinical_metrics(sim_data['glucose'])
 
-        # Row 1: TAR L2, TAR L1, TIR, TBR L1
+        # Row 1: Primary Report Metrics — Mean BG, TIR, TAR, TBR
         c1, c2, c3, c4 = st.columns(4)
         with c1:
             st.markdown(f"""
             <div class="metric-card">
-                <h4>TAR Level 2</h4>
-                <p class="metric-value">{metrics.get('TAR Level 2', 'N/A')}</p>
+                <h4>Mean Blood Glucose</h4>
+                <p class="metric-value" style="color: #00d4ff;">{metrics.get('Mean Blood Glucose', 'N/A')}</p>
             </div>
             """, unsafe_allow_html=True)
         with c2:
             st.markdown(f"""
             <div class="metric-card">
-                <h4>TAR Level 1</h4>
-                <p class="metric-value">{metrics.get('TAR Level 1', 'N/A')}</p>
+                <h4>TIR (70–180 mg/dL)</h4>
+                <p class="metric-value" style="color: #4caf50;">{metrics.get('Time In Range', 'N/A')}</p>
             </div>
             """, unsafe_allow_html=True)
         with c3:
             st.markdown(f"""
             <div class="metric-card">
-                <h4>Time In Range</h4>
-                <p class="metric-value" style="color: #4caf50;">{metrics.get('Time In Range', 'N/A')}</p>
+                <h4>TAR (&gt;180 mg/dL)</h4>
+                <p class="metric-value" style="color: #ff9800;">{metrics.get('TAR', 'N/A')}</p>
             </div>
             """, unsafe_allow_html=True)
         with c4:
             st.markdown(f"""
             <div class="metric-card">
-                <h4>TBR Level 1</h4>
-                <p class="metric-value">{metrics.get('TBR Level 1', 'N/A')}</p>
+                <h4>TBR (&lt;70 mg/dL)</h4>
+                <p class="metric-value" style="color: #ffeb3b;">{metrics.get('TBR', 'N/A')}</p>
             </div>
             """, unsafe_allow_html=True)
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        # Row 2: TBR L2, Risk Index, LBGI, HBGI
+        # Row 2: Variability & Risk Indices — CV, LBGI, HBGI, Risk Index
         c5, c6, c7, c8 = st.columns(4)
         with c5:
             st.markdown(f"""
             <div class="metric-card">
-                <h4>TBR Level 2</h4>
-                <p class="metric-value">{metrics.get('TBR Level 2', 'N/A')}</p>
+                <h4>CV (Coeff. of Variation)</h4>
+                <p class="metric-value">{metrics.get('CV', 'N/A')}</p>
             </div>
             """, unsafe_allow_html=True)
         with c6:
-            st.markdown(f"""
-            <div class="metric-card">
-                <h4>Risk Index</h4>
-                <p class="metric-value">{metrics.get('Risk Index', 'N/A')}</p>
-            </div>
-            """, unsafe_allow_html=True)
-        with c7:
             st.markdown(f"""
             <div class="metric-card">
                 <h4>LBGI</h4>
                 <p class="metric-value">{metrics.get('LBGI', 'N/A')}</p>
             </div>
             """, unsafe_allow_html=True)
-        with c8:
+        with c7:
             st.markdown(f"""
             <div class="metric-card">
                 <h4>HBGI</h4>
                 <p class="metric-value">{metrics.get('HBGI', 'N/A')}</p>
+            </div>
+            """, unsafe_allow_html=True)
+        with c8:
+            st.markdown(f"""
+            <div class="metric-card">
+                <h4>Risk Index (LBGI+HBGI)</h4>
+                <p class="metric-value">{metrics.get('Risk Index', 'N/A')}</p>
+            </div>
+            """, unsafe_allow_html=True)
+
+        st.markdown("<br>", unsafe_allow_html=True)
+
+        # Row 3: Detailed Level 1 & Level 2 Breakdown
+        c9, c10, c11, c12 = st.columns(4)
+        with c9:
+            st.markdown(f"""
+            <div class="metric-card">
+                <h4>TAR Level 1 (180–250)</h4>
+                <p class="metric-value">{metrics.get('TAR Level 1', 'N/A')}</p>
+            </div>
+            """, unsafe_allow_html=True)
+        with c10:
+            st.markdown(f"""
+            <div class="metric-card">
+                <h4>TAR Level 2 (&gt;250)</h4>
+                <p class="metric-value">{metrics.get('TAR Level 2', 'N/A')}</p>
+            </div>
+            """, unsafe_allow_html=True)
+        with c11:
+            st.markdown(f"""
+            <div class="metric-card">
+                <h4>TBR Level 1 (54–70)</h4>
+                <p class="metric-value">{metrics.get('TBR Level 1', 'N/A')}</p>
+            </div>
+            """, unsafe_allow_html=True)
+        with c12:
+            st.markdown(f"""
+            <div class="metric-card">
+                <h4>TBR Level 2 (&lt;54)</h4>
+                <p class="metric-value">{metrics.get('TBR Level 2', 'N/A')}</p>
             </div>
             """, unsafe_allow_html=True)
 
@@ -1853,6 +2051,7 @@ def main():
             <span style="margin-right: 30px;">📊 Mean Glucose: <b>{glucose_arr.mean():.1f} mg/dL</b></span>
             <span style="margin-right: 30px;">📈 Max: <b>{glucose_arr.max():.1f} mg/dL</b></span>
             <span style="margin-right: 30px;">📉 Min: <b>{glucose_arr.min():.1f} mg/dL</b></span>
+            <span style="margin-right: 30px;">📐 CV: <b>{metrics.get('CV', 'N/A')}</b></span>
             <span>⏱ Duration: <b>{sim_hrs:.1f} hours ({len(glucose_arr)} steps)</b></span>
         </div>
         """, unsafe_allow_html=True)
@@ -1894,6 +2093,117 @@ def main():
                     </p>
                 </div>
                 """, unsafe_allow_html=True)
+
+    # --- Batch Evaluation for All Available Adult Patients ---
+    def _run_batch_for_protocol(m_amounts, m_times, duration_h, var_pct, seed_val, auto_ext_flag, label_prefix=""):
+        rows = []
+        progress = st.progress(0.0, text=f"{label_prefix}Running batch evaluation...")
+        for idx, pat in enumerate(available_patients):
+            progress.progress(
+                idx / len(available_patients),
+                text=f"{label_prefix}Simulating {pat['name']} ({idx + 1}/{len(available_patients)})..."
+            )
+            b_args = create_sim_args(
+                patient_id=pat['id'],
+                meal_amounts=m_amounts,
+                meal_times_minutes=m_times,
+                duration_hours=duration_h if not auto_ext_flag else 36.0,
+                meal_variance_pct=var_pct,
+            )
+            b_policy = load_model(pat['actor_path'], pat['critic_path'], b_args, 'cpu')
+            b_sim = run_simulation(
+                b_policy, b_args, 'cpu', seed=int(seed_val),
+                duration_hours=duration_h, auto_extend_recovery=auto_ext_flag
+            )
+            b_metrics = compute_clinical_metrics(b_sim['glucose']).get('numeric', {})
+            delivered_str = ", ".join(f"{m['time']}:{m['carbs']}g" for m in b_sim.get('delivered_meals', []))
+            rows.append({
+                'Adult Patient': f"#{pat['num']}",
+                'Mean BG (mg/dL)': b_metrics.get('mean_bg', 0.0),
+                'TIR (%)': b_metrics.get('tir', 0.0),
+                'TAR (%)': b_metrics.get('tar', 0.0),
+                'TBR (%)': b_metrics.get('tbr', 0.0),
+                'CV (%)': b_metrics.get('cv', 0.0),
+                'LBGI': b_metrics.get('lbgi', 0.0),
+                'HBGI': b_metrics.get('hbgi', 0.0),
+                'Delivered Meals': delivered_str,
+            })
+        progress.progress(1.0, text=f"{label_prefix}Complete!")
+        return pd.DataFrame(rows)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    with st.expander("📊 Batch Evaluate All Available Adult Patients (Report Table)"):
+        b_carbs = (
+            f"B:{meal_config['Breakfast']['carbs']}g@{meal_config['Breakfast']['time'].strftime('%H:%M')}, "
+            f"L:{meal_config['Lunch']['carbs']}g@{meal_config['Lunch']['time'].strftime('%H:%M')}, "
+            f"D:{meal_config['Dinner']['carbs']}g@{meal_config['Dinner']['time'].strftime('%H:%M')}"
+        )
+        st.caption(
+            f"Current protocol: **{sim_hours:.0f}h** | **{b_carbs}** | "
+            f"**±{meal_variation_pct}% variation** | **seed={int(sim_seed)}** "
+            f"across {len(available_patients)} trained adult subjects in `trained_weights/`."
+        )
+
+        b_col1, b_col2 = st.columns(2)
+        with b_col1:
+            run_current_batch = st.button("▶ Run Current Protocol (All Patients)", key="run_batch_eval", use_container_width=True)
+        with b_col2:
+            run_both_report = st.button("▶ Run Both 30h Report Scenarios (Normal + ±25%)", key="run_both_report_eval", type="primary", use_container_width=True)
+
+        if run_current_batch:
+            meal_amounts = [
+                meal_config['Breakfast']['carbs'], 0,
+                meal_config['Lunch']['carbs'], 0,
+                meal_config['Dinner']['carbs'], 0,
+            ]
+            meal_times = [
+                meal_config['Breakfast']['time_minutes'], 0,
+                meal_config['Lunch']['time_minutes'], 0,
+                meal_config['Dinner']['time_minutes'], 0,
+            ]
+            df_cur = _run_batch_for_protocol(
+                meal_amounts, meal_times, sim_hours, meal_variation_pct, int(sim_seed), auto_ext
+            )
+            mode_label = f"±{meal_variation_pct}% Meal Variation" if meal_variation_pct > 0 else "Normal / Fixed Meal (0% variation)"
+            st.session_state['batch_results_list'] = [{
+                'title': f"{mode_label} — {sim_hours:.0f}h ({b_carbs}, seed={int(sim_seed)})",
+                'df': df_cur,
+                'filename': f"g2p2c_results_{int(sim_hours)}h_var{int(meal_variation_pct)}.csv",
+            }]
+
+        if run_both_report:
+            report_amounts = [60, 0, 50, 0, 70, 0]
+            report_times = [7 * 60 + 30, 0, 14 * 60, 0, 20 * 60, 0]
+            df_norm = _run_batch_for_protocol(
+                report_amounts, report_times, 30.0, 0.0, int(sim_seed), False, label_prefix="[1/2 Normal] "
+            )
+            df_var = _run_batch_for_protocol(
+                report_amounts, report_times, 30.0, 25.0, int(sim_seed), False, label_prefix="[2/2 ±25% Var] "
+            )
+            st.session_state['batch_results_list'] = [
+                {
+                    'title': f"Scenario 1: Normal Meal (0% variation) — 30h (B:60g@07:30, L:50g@14:00, D:70g@20:00, seed={int(sim_seed)})",
+                    'df': df_norm,
+                    'filename': f"g2p2c_normal_30h_seed{int(sim_seed)}.csv",
+                },
+                {
+                    'title': f"Scenario 2: Meal Variation (±25% random) — 30h (B:60g@07:30, L:50g@14:00, D:70g@20:00, seed={int(sim_seed)})",
+                    'df': df_var,
+                    'filename': f"g2p2c_variation25_30h_seed{int(sim_seed)}.csv",
+                },
+            ]
+
+        for idx_res, res_entry in enumerate(st.session_state.get('batch_results_list', [])):
+            st.markdown(f"**{res_entry['title']}**")
+            st.dataframe(res_entry['df'], use_container_width=True, hide_index=True)
+            csv_bytes = res_entry['df'].to_csv(index=False).encode('utf-8')
+            st.download_button(
+                f"⬇️ Download CSV ({res_entry['filename']})",
+                data=csv_bytes,
+                file_name=res_entry['filename'],
+                mime="text/csv",
+                key=f"dl_batch_{idx_res}",
+            )
 
 
 if __name__ == '__main__':

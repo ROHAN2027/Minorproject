@@ -1,0 +1,399 @@
+% ============================================================================
+% MNIT Jaipur | Department of Artificial Intelligence & Data Engineering
+% B.Tech Project I (Minor Project) Report Template
+% ============================================================================
+% This is an editable STUDENT TEMPLATE, not an officially approved AIDE format.
+% The department/supervisor may require modifications.
+%
+% HOW TO USE:
+% 1. Change the metadata under "EDIT THESE DETAILS" below.
+% 2. Logo: Keep mnit_logo.png in the same folder as main.tex.
+% 3. Replace bracketed instructions in each section with your content.
+% 4. Compile with pdfLaTeX (twice for the table of contents / references).
+% ============================================================================
+
+\documentclass[12pt,a4paper,oneside]{report}
+
+% --- Times-like font, page layout, and text formatting ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[a4paper,left=38mm,right=25mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric}
+
+% --- EDIT THESE DETAILS ---
+\newcommand{\projectTitle}{YOUR MINOR PROJECT TITLE}
+\newcommand{\projectShortTitle}{Minor Project Report}
+\newcommand{\courseTitle}{B.Tech Project I (Minor Project)}
+\newcommand{\courseCode}{22AID402} % Check against YOUR batch's course scheme.
+\newcommand{\studentOne}{Student Name One}
+\newcommand{\rollOne}{20XXUAIXXX}
+\newcommand{\studentTwo}{Student Name Two} % Remove second row if working solo.
+\newcommand{\rollTwo}{20XXUAIYYY}
+\newcommand{\supervisorName}{Dr. Faculty Name}
+\newcommand{\supervisorRole}{Assistant Professor / Associate Professor}
+\newcommand{\academicSession}{2026--2027}
+\newcommand{\submissionMonth}{November 2026}
+\newcommand{\departmentName}{Department of Artificial Intelligence \& Data Engineering}
+\newcommand{\instituteName}{Malaviya National Institute of Technology Jaipur}
+
+% --- Headings and page numbers ---
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\centering}
+  {\large CHAPTER \thechapter}{0.8ex}{\Large}
+\titlespacing*{\chapter}{0pt}{-2pt}{22pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{0.25em}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small \projectShortTitle}
+\fancyhead[R]{\small MNIT Jaipur \textbar{} AIDE}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\captionsetup{font=small,labelfont=bf}
+
+% MNIT institute logo is included as mnit_logo.png in this project.
+\newcommand{\instituteLogo}{%
+  \IfFileExists{mnit_logo.png}{%
+    \includegraphics[width=3.25cm]{mnit_logo.png}%
+  }{%
+    \fbox{\parbox[c][3cm][c]{3.25cm}{\centering\bfseries MNIT\\JAIPUR\\\footnotesize Upload mnit_logo.png}}%
+  }%
+}
+\newcommand{\frontchapter}[1]{\chapter*{#1}\addcontentsline{toc}{chapter}{#1}}
+
+\begin{document}
+
+% ============================================================================
+% OUTER TITLE PAGE
+% Cover layout: project title at the top, logo above student names,
+% and department/institute information at the bottom.
+% ============================================================================
+\newgeometry{left=21mm,right=21mm,top=21mm,bottom=20mm}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{0.35cm}
+{\LARGE\bfseries \projectTitle\par}
+\vspace{0.90cm}
+{\normalsize\itshape Submitted in\par}
+{\normalsize\itshape partial fulfillment of the requirements for\par}
+\vspace{0.28cm}
+{\normalsize\bfseries \courseTitle\par}
+\vspace{0.24cm}
+{\normalsize for the degree of\par}
+\vspace{0.16cm}
+{\large\bfseries Bachelor of Technology\par}
+{\normalsize in Artificial Intelligence and Data Engineering\par}
+\vspace{0.38cm}
+
+\instituteLogo\par
+\vspace{0.27cm}
+{\normalsize by\par}
+\vspace{0.23cm}
+{\large\bfseries \studentOne\par}
+{\normalsize Roll No.: \rollOne\par}
+\vspace{0.18cm}
+{\large\bfseries \studentTwo\par}
+{\normalsize Roll No.: \rollTwo\par}
+\vfill
+{\normalsize Under the Supervision of\par}
+\vspace{0.16cm}
+{\large\bfseries \supervisorName\par}
+{\normalsize\itshape \supervisorRole\par}
+{\normalsize\itshape \departmentName\par}
+\vfill
+{\normalsize\bfseries \MakeUppercase{\departmentName}\par}
+{\normalsize\bfseries MALAVIYA NATIONAL INSTITUTE OF TECHNOLOGY, JAIPUR\par}
+\vspace{0.16cm}
+{\normalsize \submissionMonth\par}
+\vspace*{0.18cm}
+\end{titlepage}
+\restoregeometry
+
+% Roman-numbered preliminary pages, starting from the certificate.
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% ============================================================================
+% CERTIFICATE
+% ============================================================================
+\frontchapter{Certificate}
+\noindent This is to certify that the report entitled
+\textbf{``\projectTitle''}, submitted by
+\textbf{\studentOne} (\rollOne) and \textbf{\studentTwo} (\rollTwo)
+towards \textbf{\courseTitle} in the Bachelor of Technology programme in
+Artificial Intelligence and Data Engineering at
+\instituteName, is a record of the project work carried out under my
+supervision during the academic session \academicSession.
+
+\vspace{0.4cm}
+\noindent To the best of my knowledge, the work presented in this report is
+original to the extent described by the students, and due acknowledgement
+has been given wherever others' work has been used.
+
+\vspace{1.8cm}
+\noindent\begin{minipage}[t]{0.48\textwidth}
+\rule{5.5cm}{0.4pt}\\
+\textbf{\supervisorName}\\
+Project Supervisor\\
+\departmentName
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\textwidth}
+\rule{5.5cm}{0.4pt}\\
+Head of Department / Coordinator\\
+\departmentName
+\end{minipage}
+
+\vfill
+\noindent Place: Jaipur\hfill Date: \rule{3.0cm}{0.4pt}
+\clearpage
+
+% ============================================================================
+% DECLARATION
+% ============================================================================
+\frontchapter{Declaration}
+\noindent We declare that this project report entitled
+\textbf{``\projectTitle''} is a record of work undertaken by us as part of
+\courseTitle{} at \instituteName. The results and materials presented here
+are based on our work unless explicitly cited or acknowledged. We have
+not knowingly presented another person's work as our own.
+
+\vspace{2.0cm}
+\noindent\begin{tabular}{@{}p{0.62\textwidth}p{0.26\textwidth}@{}}
+\textbf{Student Name and Roll Number} & \textbf{Signature} \\[0.7cm]
+\studentOne\ (\rollOne) & \hrulefill \\[0.95cm]
+\studentTwo\ (\rollTwo) & \hrulefill \\
+\end{tabular}
+
+\vfill
+\noindent Place: Jaipur\hfill Date: \rule{3.0cm}{0.4pt}
+\clearpage
+
+% ============================================================================
+% ACKNOWLEDGEMENT / ABSTRACT
+% ============================================================================
+\frontchapter{Acknowledgement}
+We express our sincere gratitude to \supervisorName{} for providing
+valuable guidance, constructive feedback, and support throughout this
+minor project. We also thank the faculty and staff of the \departmentName,
+\instituteName, for providing the necessary academic environment and
+resources.
+
+\medskip
+\noindent\textit{[Replace with your genuine acknowledgements.]}
+\clearpage
+
+\frontchapter{Abstract}
+\noindent\textit{[Write a self-contained abstract of approximately 150--250
+words. State the problem, motivation, proposed approach, datasets/tools,
+key findings (only if measured), and the main conclusion. Remove this
+instruction before submission.]}
+
+\medskip
+\noindent\textbf{Keywords:} keyword one; keyword two; keyword three;
+artificial intelligence; data engineering.
+\clearpage
+
+\tableofcontents
+\clearpage
+\listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
+\clearpage
+\listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+\clearpage
+
+\frontchapter{List of Abbreviations}
+\begin{tabular}{@{}p{2.6cm}p{10.3cm}@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Expansion}\\
+\midrule
+AI & Artificial Intelligence\\
+AIDE & Artificial Intelligence and Data Engineering\\
+API & Application Programming Interface\\
+ML & Machine Learning\\
+\bottomrule
+\end{tabular}
+\clearpage
+
+% Arabic-numbered report body.
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ============================================================================
+% CHAPTERS
+% ============================================================================
+\chapter{Introduction}
+\section{Background and Motivation}
+\noindent\textit{[Introduce the domain and explain why this problem matters.]}
+
+\section{Problem Statement}
+\noindent\textit{[Precisely state the real-world or technical problem.]}
+
+\section{Objectives}
+The objectives of this project are:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textit{[Objective 1: clearly defined and measurable.]}
+\item \textit{[Objective 2: clearly defined and measurable.]}
+\item \textit{[Objective 3: clearly defined and measurable.]}
+\end{enumerate}
+
+\section{Scope and Limitations}
+\noindent\textit{[Specify the project's scope, assumptions, and limitations.]}
+
+\section{Organization of the Report}
+Chapter 2 reviews existing work. Chapter 3 presents the proposed model
+architecture, including its components, data flow, and input/output
+representations. Chapter 4 describes the implementation. Chapter 5 presents
+the results and discussion. Chapter 6 concludes the report and outlines future work.
+
+\chapter{Literature Review}
+\section{Existing Approaches}
+\noindent\textit{[Review research papers, tools, systems, or datasets relevant
+to your work. Use citations and compare approaches.]}
+
+\section{Research Gap / Identified Limitations}
+\noindent\textit{[Explain what remains unresolved and how your project
+addresses it.]}
+
+\chapter{Model Architecture}
+\section{Architecture Overview}
+\noindent\textit{[Describe the proposed model at a high level. State its
+purpose, major components, and the rationale for the chosen architecture.
+Refer to Figure~\ref{fig:model-architecture} after replacing the example
+with a diagram of your actual model.]}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+ node distance=0.65cm,
+ box/.style={draw,rounded corners,align=center,minimum height=0.85cm,
+              text width=9.0cm,fill=black!3},
+ arr/.style={-{Latex[length=2.2mm]},thick}
+]
+\node[box] (a) {Model Input / Input Representation};
+\node[box,below=of a] (b) {Preprocessing / Feature Extraction};
+\node[box,below=of b] (c) {Model Backbone / Core Layers};
+\node[box,below=of c] (d) {Prediction Head / Model Output};
+\draw[arr] (a) -- (b);
+\draw[arr] (b) -- (c);
+\draw[arr] (c) -- (d);
+\end{tikzpicture}
+\caption{Illustrative model architecture (replace with your proposed model).}
+\label{fig:model-architecture}
+\end{figure}
+
+\section{Input and Output Representation}
+\noindent\textit{[Define the input data format, feature dimensions or
+shapes, preprocessing requirements, and expected model output(s). Mention
+any embeddings, normalization, or tokenization, if applicable.]}
+
+\section{Model Components and Layers}
+\noindent\textit{[Explain the architecture block by block. Describe the
+layers or modules, their roles, and how information flows between them.
+Include layer dimensions, activation functions, attention mechanisms, or
+other relevant design choices as applicable.]}
+
+\section{Training and Inference Design}
+\noindent\textit{[Outline how the model is trained and used for prediction.
+Specify the loss function, optimizer, key hyperparameters, and the
+inference process if relevant. Include equations or pseudocode as needed.
+Describe only what your actual project uses.]}
+
+\chapter{Implementation}
+\section{Technology Stack}
+\noindent\textit{[Mention programming languages, frameworks, libraries,
+software and hardware, along with versions.]}
+
+\section{Modules and Implementation Details}
+\noindent\textit{[Describe what you implemented, how modules interact, and
+reproducible configuration details.]}
+
+\section{Testing and Validation}
+\noindent\textit{[Explain the tests or evaluation protocol and acceptance
+criteria.]}
+
+\chapter{Results and Discussion}
+\section{Evaluation Metrics}
+\noindent\textit{[Define metrics that are suitable for the project, for
+example accuracy, F1-score, latency, throughput, or task success rate.]}
+
+\section{Results}
+\noindent\textit{[Replace the placeholder table below with your actual
+results. Do not include invented measurements.]}
+
+\begin{table}[H]
+\centering
+\caption{Results template (fill in your measured values).}
+\label{tab:results}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Metric} & \textbf{Baseline} & \textbf{Proposed Method}\\
+\midrule
+Metric 1 & -- & --\\
+Metric 2 & -- & --\\
+Metric 3 & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}
+\noindent\textit{[Explain the observations, compare with the literature,
+and discuss errors, biases, trade-offs, and limitations.]}
+
+\chapter{Conclusion and Future Work}
+\section{Conclusion}
+\noindent\textit{[Summarize what has been achieved against the objectives.]}
+
+\section{Future Work}
+\noindent\textit{[Identify practical extensions and next steps without
+presenting them as completed.]}
+
+% ============================================================================
+% REFERENCES AND APPENDICES
+% ============================================================================
+\clearpage
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+% REPLACE the sample bibliographic placeholders with your actual sources.
+\bibitem{example-paper}
+A.~Author and B.~Author,
+\emph{Title of Relevant Research Paper},
+Journal or Conference Name, vol.~X, no.~Y, pp.~xx--yy, Year.
+\bibitem{example-book}
+C.~Author,
+\emph{Title of Relevant Book},
+Publisher, Year.
+\end{thebibliography}
+
+\appendix
+\chapter{Additional Material}
+\noindent\textit{[Include relevant supplementary tables, screenshots,
+questionnaires, source-code excerpts, or experimental settings. You may
+remove this appendix if not needed.]}
+
+\chapter{Brief Bio-data}
+\noindent\textit{[Optional: add a short bio-data for each student ONLY if
+requested by the supervisor/department.]}
+
+\end{document}

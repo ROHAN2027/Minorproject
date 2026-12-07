@@ -1,0 +1,968 @@
+% ============================================================================
+% MNIT Jaipur | Department of Artificial Intelligence & Data Engineering
+% B.Tech Project I (Minor Project) Report
+% ============================================================================
+% HOW TO COMPILE:
+% 1. Fill in student names, roll numbers, and supervisor details below.
+% 2. Keep mnit_seal.png (or mnit_logo.png) and the figures/ folder alongside main.tex.
+% 3. Compile with pdfLaTeX (run twice for Table of Contents, Figures, Tables, and References).
+% ============================================================================
+
+\documentclass[12pt,a4paper,oneside]{report}
+
+% --- Times-like font, page layout, and text formatting ---
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[a4paper,left=38mm,right=25mm,top=25mm,bottom=25mm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,backgrounds}
+
+% --- PROJECT METADATA (EDIT STUDENT & SUPERVISOR DETAILS BEFORE SUBMISSION) ---
+\newcommand{\projectTitle}{G2P2C: A Reinforcement Learning-Based Artificial Pancreas System with Food Vision-Assisted Carbohydrate Estimation for Type 1 Diabetes Management}
+\newcommand{\projectShortTitle}{G2P2C Artificial Pancreas System}
+\newcommand{\courseTitle}{B.Tech Project I (Minor Project)}
+\newcommand{\courseCode}{22AID402}
+\newcommand{\studentOne}{[Student Name One]}
+\newcommand{\rollOne}{[20XXUAIXXX]}
+\newcommand{\studentTwo}{[Student Name Two]} % Remove second row if working solo.
+\newcommand{\rollTwo}{[20XXUAIYYY]}
+\newcommand{\supervisorName}{[Dr. Faculty Name]}
+\newcommand{\supervisorRole}{[Assistant Professor / Associate Professor]}
+\newcommand{\academicSession}{2026--2027}
+\newcommand{\submissionMonth}{December 2026}
+\newcommand{\departmentName}{Department of Artificial Intelligence \& Data Engineering}
+\newcommand{\instituteName}{Malaviya National Institute of Technology Jaipur}
+
+% --- Headings and page numbers ---
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\centering}
+  {\large CHAPTER \thechapter}{0.8ex}{\Large}
+\titlespacing*{\chapter}{0pt}{-2pt}{22pt}
+\titleformat{\section}{\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{0.25em}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small \projectShortTitle}
+\fancyhead[R]{\small MNIT Jaipur \textbar{} AIDE}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\instituteLogo}{%
+  \IfFileExists{mnit_seal.png}{%
+    \includegraphics[width=3.25cm]{mnit_seal.png}%
+  }{%
+    \IfFileExists{mnit_logo.png}{%
+      \includegraphics[width=9.5cm]{mnit_logo.png}%
+    }{%
+      \fbox{\parbox[c][3cm][c]{3.25cm}{\centering\bfseries MNIT\\JAIPUR\\\footnotesize Upload mnit\_logo.png}}%
+    }%
+  }%
+}
+\newcommand{\frontchapter}[1]{\chapter*{#1}\addcontentsline{toc}{chapter}{#1}}
+
+\begin{document}
+
+% ============================================================================
+% OUTER TITLE PAGE
+% ============================================================================
+\newgeometry{left=21mm,right=21mm,top=21mm,bottom=20mm}
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{0.35cm}
+{\LARGE\bfseries \projectTitle\par}
+\vspace{0.90cm}
+{\normalsize\itshape Submitted in\par}
+{\normalsize\itshape partial fulfillment of the requirements for\par}
+\vspace{0.28cm}
+{\normalsize\bfseries \courseTitle\par}
+\vspace{0.24cm}
+{\normalsize for the degree of\par}
+\vspace{0.16cm}
+{\large\bfseries Bachelor of Technology\par}
+{\normalsize in Artificial Intelligence and Data Engineering\par}
+\vspace{0.38cm}
+
+\instituteLogo\par
+\vspace{0.27cm}
+{\normalsize by\par}
+\vspace{0.23cm}
+{\large\bfseries \studentOne\par}
+{\normalsize Roll No.: \rollOne\par}
+\vspace{0.18cm}
+{\large\bfseries \studentTwo\par}
+{\normalsize Roll No.: \rollTwo\par}
+\vfill
+{\normalsize Under the Supervision of\par}
+\vspace{0.16cm}
+{\large\bfseries \supervisorName\par}
+{\normalsize\itshape \supervisorRole\par}
+{\normalsize\itshape \departmentName\par}
+\vfill
+{\normalsize\bfseries \MakeUppercase{\departmentName}\par}
+{\normalsize\bfseries MALAVIYA NATIONAL INSTITUTE OF TECHNOLOGY, JAIPUR\par}
+\vspace{0.16cm}
+{\normalsize \submissionMonth\par}
+\vspace*{0.18cm}
+\end{titlepage}
+\restoregeometry
+
+% Roman-numbered preliminary pages
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% ============================================================================
+% CERTIFICATE
+% ============================================================================
+\frontchapter{Certificate}
+\noindent This is to certify that the report entitled
+\textbf{``\projectTitle''}, submitted by
+\textbf{\studentOne} (\rollOne) and \textbf{\studentTwo} (\rollTwo)
+towards \textbf{\courseTitle} (\courseCode) in the Bachelor of Technology programme in
+Artificial Intelligence and Data Engineering at
+\instituteName, is a record of the project work carried out under my
+supervision during the academic session \academicSession.
+
+\vspace{0.4cm}
+\noindent To the best of my knowledge, the work presented in this report is
+original to the extent described by the students, and due acknowledgement
+has been given wherever others' work has been used.
+
+\vspace{1.8cm}
+\noindent\begin{minipage}[t]{0.48\textwidth}
+\rule{5.5cm}{0.4pt}\\
+\textbf{\supervisorName}\\
+Project Supervisor\\
+\departmentName
+\end{minipage}\hfill
+\begin{minipage}[t]{0.45\textwidth}
+\rule{5.5cm}{0.4pt}\\
+Head of Department / Coordinator\\
+\departmentName
+\end{minipage}
+
+\vfill
+\noindent Place: Jaipur\hfill Date: \rule{3.0cm}{0.4pt}
+\clearpage
+
+% ============================================================================
+% DECLARATION
+% ============================================================================
+\frontchapter{Declaration}
+\noindent We declare that this project report entitled
+\textbf{``\projectTitle''} is a record of work undertaken by us as part of
+\courseTitle{} at \instituteName. The results and materials presented here
+are based on our work unless explicitly cited or acknowledged. We have
+not knowingly presented another person's work as our own.
+
+\vspace{2.0cm}
+\noindent\begin{tabular}{@{}p{0.62\textwidth}p{0.26\textwidth}@{}}
+\textbf{Student Name and Roll Number} & \textbf{Signature} \\[0.7cm]
+\studentOne\ (\rollOne) & \hrulefill \\[0.95cm]
+\studentTwo\ (\rollTwo) & \hrulefill \\
+\end{tabular}
+
+\vfill
+\noindent Place: Jaipur\hfill Date: \rule{3.0cm}{0.4pt}
+\clearpage
+
+% ============================================================================
+% ACKNOWLEDGEMENT
+% ============================================================================
+\frontchapter{Acknowledgement}
+We express our sincere gratitude to \supervisorName{} for providing
+insightful mentorship, constructive critique, and steady encouragement across every stage
+of this minor project. Their guidance on closed-loop insulin control, experimental rigor,
+and benchmark validation substantially shaped the quality of our implementation and evaluation.
+
+\medskip
+We also thank the faculty, research scholars, and staff of the \departmentName, \instituteName,
+for offering the academic environment and computing facilities required to complete this work.
+Finally, we acknowledge the authors and maintainers behind the open-source G2P2C framework,
+\texttt{simglucose}, and the Indian Nutrient Databank (INDB), whose foundational releases
+made our extensions and evaluations possible.
+\clearpage
+
+% ============================================================================
+% ABSTRACT (ONE PAGE)
+% ============================================================================
+\frontchapter{Abstract}
+\noindent\textbf{Background:} Individuals living with Type 1 Diabetes (T1D) depend on lifelong external insulin therapy because autoimmune destruction of pancreatic $\beta$-cells eliminates natural insulin production. Commercial Hybrid Closed-Loop (HCL) pumps automate overnight basal delivery yet still require patients to log meals in advance and estimate carbohydrate (CHO) grams manually---a demanding daily routine where misestimation triggers post-meal hyperglycemia or delayed hypoglycemia.
+
+\medskip
+\noindent\textbf{Objective:} This minor project implements, adapts, and evaluates an end-to-end automated glycemic control platform built upon the G2P2C (Glucose Control by Glucose Prediction and Planning) deep Reinforcement Learning (RL) controller, augmented with a multimodal food-image carbohydrate estimator tailored to Indian and Western diets, a browser-based simulation console, and a fault-tolerant cloud training workflow.
+
+\medskip
+\noindent\textbf{Methods:} Closed-loop insulin dosing is modeled as a continuous Partially Observable Markov Decision Process (POMDP) without meal or CHO announcements, pairing Proximal Policy Optimization (PPO) with LSTM temporal encoders, auxiliary one-step glucose dynamics models, short-horizon lookahead planning, and an exponential insulin mapping. To automate dietary disturbance construction, we developed \texttt{food\_vision.py} and \texttt{food\_database.py}, compressing meal photos, querying Groq Vision models (\texttt{qwen/qwen3.8-27b} with Llama vision fallbacks), and resolving items via \texttt{rapidfuzz} matching against 108 local foods and 1,014 Indian Nutrient Databank (\texttt{indb.xlsx}) recipes. A Kaggle GPU training runner (\texttt{kaggle\_train\_g2p2c.py}) with reduced CPU simulation overhead ($25$ planning rollouts, $5$ testing workers) trained five virtual adult controllers (\texttt{adult\#002}, \texttt{\#003}, \texttt{\#004}, \texttt{\#005}, \texttt{\#007}) evaluated over 30 hours in \texttt{simglucose} under fixed Normal Meal and $\pm 25\%$ Random Meal Variation protocols.
+
+\medskip
+\noindent\textbf{Results:} Across the five evaluated adult subjects, our G2P2C system completed all simulations with 0\% catastrophic sensor failures and achieved a cohort mean Time in Range (70--180~mg/dL) of 73.56\% (mean BG 138.73~mg/dL, CV 34.87\%) in the Normal Meal test and 76.33\% (mean BG 138.59~mg/dL, CV 35.97\%) under $\pm 25\%$ meal variation, matching or exceeding the 72.69\% adult TIR reported in the original G2P2C study while lowering hyperglycemic exposure (TAR 18.17\%--19.94\% vs.\ 25.98\%).
+
+\medskip
+\noindent\textbf{Conclusion:} Coupling meal-unannounced model-based RL dosing with culturally aware vision-driven CHO estimation yields a practical, reproducible software environment for closed-loop diabetes simulation.
+
+\medskip
+\noindent\textbf{Significance:} By bridging reinforcement-learned insulin control with Indian nutritional data, mobile QR photo capture, and rigorous 30-hour clinical-metric benchmarking, this project establishes an accessible academic testbed for next-generation Artificial Pancreas research.
+
+\medskip
+\noindent\textbf{Keywords:} Type 1 Diabetes; Artificial Pancreas System; Deep Reinforcement Learning; G2P2C; Food Vision; Carbohydrate Estimation; \texttt{simglucose}.
+\clearpage
+
+\tableofcontents
+\clearpage
+\listoffigures
+\addcontentsline{toc}{chapter}{List of Figures}
+\clearpage
+\listoftables
+\addcontentsline{toc}{chapter}{List of Tables}
+\clearpage
+
+\frontchapter{List of Abbreviations}
+\begin{tabular}{@{}p{2.8cm}p{10.1cm}@{}}
+\toprule
+\textbf{Abbreviation} & \textbf{Expansion}\\
+\midrule
+AI & Artificial Intelligence\\
+AIDE & Artificial Intelligence and Data Engineering\\
+API & Application Programming Interface\\
+APS & Artificial Pancreas System\\
+ATTD & Advanced Technologies \& Treatments for Diabetes\\
+BG & Blood Glucose\\
+BBI / BBHE & Basal-Bolus Ideal / Basal-Bolus Human Error\\
+CGM & Continuous Glucose Monitor\\
+CHO & Carbohydrates\\
+CV & Coefficient of Variation\\
+DDPG & Deep Deterministic Policy Gradient\\
+DPG & Deterministic Policy Gradient\\
+FDA & Food and Drug Administration\\
+GAE & Generalized Advantage Estimation\\
+G2P2C & Glucose Control by Glucose Prediction and Planning\\
+HBGI & High Blood Glucose Index\\
+HCL & Hybrid Closed-Loop\\
+IFCT & Indian Food Composition Tables\\
+INDB & Indian Nutrient Databank\\
+LBGI & Low Blood Glucose Index\\
+LSTM & Long Short-Term Memory\\
+MPC & Model Predictive Control\\
+PID & Proportional--Integral--Derivative\\
+POMDP & Partially Observable Markov Decision Process\\
+PPO & Proximal Policy Optimization\\
+RI & Risk Index\\
+RL & Reinforcement Learning\\
+SAC & Soft Actor-Critic\\
+T1D & Type 1 Diabetes\\
+TAR & Time Above Range ($>180$~mg/dL)\\
+TBR & Time Below Range ($<70$~mg/dL)\\
+TD3 & Twin Delayed Deep Deterministic Policy Gradient\\
+TIR & Time in Range (70--180~mg/dL)\\
+\bottomrule
+\end{tabular}
+\clearpage
+
+% Arabic-numbered report body
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ============================================================================
+% CHAPTER 1: INTRODUCTION
+% ============================================================================
+\chapter{Introduction}
+
+\section{Background and Motivation}
+Type 1 Diabetes (T1D) is a lifelong metabolic disorder driven by immune-mediated destruction of insulin-secreting pancreatic $\beta$-cells. Because the body can no longer regulate hepatic glucose output or peripheral glucose uptake endogenously, people with T1D require continuous exogenous insulin dosing to stay alive. Too little insulin leaves blood glucose (BG) elevated in hyperglycemia, gradually damaging retinal, renal, vascular, and neural tissue; conversely, overly aggressive dosing drives BG into hypoglycemia, risking acute cognitive impairment, seizures, or cardiac arrhythmias. Keeping BG inside the clinical normoglycemic target band of 70--180~mg/dL is therefore a delicate, round-the-clock control challenge complicated by variable meals, physical exertion, diurnal hormone cycles, and sluggish subcutaneous insulin kinetics~\cite{dimeglio2018t1d,kovatchev2009insilico}.
+
+An \textbf{Artificial Pancreas System (APS)} closes this feedback loop automatically by uniting three tightly coupled subsystems:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Continuous Glucose Monitor (CGM):} An electrochemical subcutaneous sensor (modeled in our simulator via Guardian RT, Dexcom, or Navigator profiles) sampling interstitial glucose every 5 minutes, subject to physiological diffusion lag and sensor noise.
+\item \textbf{Insulin Pump (Actuator):} A wearable infusion pump (modeled via Insulet or Cozmo profiles) that administers rapid-acting insulin as continuous micro-basal increments and prandial or correction boluses.
+\item \textbf{Closed-Loop Control Algorithm:} Software that translates recent CGM trajectories and pump history into real-time insulin delivery rates.
+\end{enumerate}
+
+Control algorithms for APS have evolved steadily across four paradigms:
+\begin{itemize}[leftmargin=1.8em]
+\item \textbf{PID Control:} Computes insulin output from proportional glucose error, integral offset, and derivative trend, often augmented with insulin-feedback bounds to curb post-meal stacking~\cite{steil2006feasibility,laxminarayan2012pid}.
+\item \textbf{Fuzzy Logic Control:} Translates clinical endocrinology heuristics into rule bases over glucose level and velocity, accommodating nonlinear operating regions without exact differential equations~\cite{atlas2010mdlogic}.
+\item \textbf{Model Predictive Control (MPC):} Solves a constrained finite-horizon optimization over a physiological compartment model at each step~\cite{hovorka2004nonlinear,thabit2016coming}. While commercial MPC-based hybrid systems excel overnight, daytime meal control still expects users to enter upcoming carbohydrate (CHO) counts 15--20 minutes before eating---a burden where Indian mixed dishes (\textit{roti}, \textit{dal}, \textit{rice}, curries) are especially prone to estimation error.
+\item \textbf{Reinforcement Learning (RL):} Learns personalized closed-loop policies directly from patient-environment feedback without explicit meal announcements, naturally adapting to delayed rewards and nonlinear insulin responses~\cite{hettiarachchi2022embc,hettiarachchi2024g2p2c}.
+\end{itemize}
+
+Meanwhile, advances in multimodal vision-language models allow dietary carbohydrates to be estimated directly from meal photographs. Pairing a meal-unannounced RL controller (G2P2C) with an automated food-vision and nutritional database pipeline provides both an autonomous insulin policy and a realistic dietary impact testbed.
+
+\section{Problem Statement}
+Two practical barriers limit wider adoption and academic usability of automated diabetes control systems:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Algorithmic \& Cognitive Burden:} Standard hybrid APS loops deteriorate when patients skip meal announcements or misjudge meal carbohydrates, whereas pure model-free RL controllers often lack short-term predictive awareness and can suffer rare but dangerous short-horizon glycemic excursions.
+\item \textbf{Usability \& Regional Diet Gaps:} Open-source RL research repositories such as G2P2C typically operate solely via command-line scripts, require high compute budgets for multi-worker CPU simulation, and omit interactive meal-photo carbohydrate prediction calibrated for Indian home-cooked cuisines.
+\end{enumerate}
+
+This project addresses both challenges by: (a) adapting, training, and benchmarking the three-phase G2P2C deep RL controller without meal announcements on cloud GPU resources, and (b) building an interactive Streamlit Simulation Console equipped with Groq Vision food recognition, a curated 108-item local food database, Indian Nutrient Databank (INDB) lookup, mobile QR photo synchronization, and 30-hour clinical evaluation workflows.
+
+\section{Objectives}
+The concrete, measurable objectives pursued in this minor project are:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Controller Training \& Adaptation:} Configure and run a reproducible Kaggle training pipeline (\texttt{kaggle\_train\_g2p2c.py}) for virtual adult subjects with reduced CPU simulation overhead ($25$ planning rollouts, $5$ test workers) and fault-tolerant 5-rollout resume checkpoints.
+\item \textbf{Food Vision \& Nutritional Impact Pipeline:} Implement \texttt{food\_vision.py} and \texttt{food\_database.py} to recognize meal items from photographs via Groq Vision models, map them via two-tier fuzzy matching to local Indian/Western servings and the 1,014-recipe INDB Excel databank, and convert total grams of CHO into simulator meal disturbances.
+\item \textbf{Interactive Console \& Stability Engineering:} Build \texttt{simulation\_app.py} with Plotly glucose--insulin visualizations, meal recovery timers, mobile QR photo capture, batch cohort evaluation, and runtime optimizations (\texttt{simglucose-v0} registry guards, lazy imports, caching).
+\item \textbf{30-Hour In-Silico Benchmarking \& Literature Comparison:} Evaluate five trained adult subjects (\texttt{\#002}, \texttt{\#003}, \texttt{\#004}, \texttt{\#005}, \texttt{\#007}) over 30 hours under fixed Normal Meal and $\pm 25\%$ Random Meal Variation scenarios across Mean BG, TIR, TAR, TBR, CV, LBGI, and HBGI, and benchmark the outcomes directly against the original G2P2C study~\cite{hettiarachchi2024g2p2c}.
+\end{enumerate}
+
+\section{Scope and Limitations}
+All experiments are confined strictly to \textit{in silico} validation inside the UVA/Padova T1D simulator (\texttt{simglucose 0.2.2}). Quantitative evaluations cover the five adult subjects with completed checkpoints in \texttt{trained\_weights/} (\texttt{adult\#002}, \texttt{\#003}, \texttt{\#004}, \texttt{\#005}, and \texttt{\#007}); adolescent and child cohorts, alternative RL algorithms from the literature (PPO, SAC, A2C), and non-dietary disturbances such as exercise, illness stress, or CGM sensor dropouts remain outside the present 30-hour test suite. No human clinical trials were conducted.
+
+\section{Organization of the Report}
+Chapter~2 surveys 18 foundational works across classical APS control, physiological simulation, deep RL, and vision-based nutrition, followed by research gaps and our project contributions. Chapter~3 presents the system methodology, detailing both the Food Vision pipeline and the G2P2C neural architecture and three-phase training algorithm. Chapter~4 documents implementation modules, training/evaluation modifications, and software hardening. Chapter~5 reports the 30-hour clinical results across all five adult subjects and compares them against the reference G2P2C paper~\cite{hettiarachchi2024g2p2c}. Chapter~6 concludes the report and outlines future extensions.
+
+% ============================================================================
+% CHAPTER 2: LITERATURE REVIEW, RESEARCH GAPS AND CONTRIBUTIONS
+% ============================================================================
+\chapter{Literature Review, Research Gaps and Contributions}
+
+\section{Existing Approaches}
+Automated glycemic management and computer-assisted dietary tracking draw on four interconnected research threads.
+
+\subsection{Classical Feedback and Predictive Control}
+Clinical closed-loop automation began with classical feedback laws. Steil et al.~\cite{steil2006feasibility} verified that a PID algorithm paired with insulin feedback could regulate BG in humans, though mealtime peaks persisted due to subcutaneous absorption lags. Laxminarayan et al.~\cite{laxminarayan2012pid} systematically optimized PID parameters inside an FDA-accepted simulator to balance postprandial damping against late hypoglycemia. To embed clinician intuition directly into control laws, Atlas et al.~\cite{atlas2010mdlogic} developed the MD-Logic fuzzy-logic controller, achieving strong overnight stabilization in supervised trials. Seeking explicit delay compensation, Hovorka et al.~\cite{hovorka2004nonlinear} combined a nonlinear glucoregulatory compartment model with Model Predictive Control (MPC), while Thabit and Hovorka~\cite{thabit2016coming} reviewed commercial MPC hybrid systems and highlighted persistent reliance on manual meal announcements and CHO estimation.
+
+\subsection{In-Silico Patient Simulators and Risk Indices}
+Pre-clinical evaluation of insulin controllers requires validated virtual physiology and risk metrics. Kovatchev et al.~\cite{kovatchev1997symmetrization} derived a logarithmic blood-glucose symmetrization yielding the Low Blood Glucose Index (LBGI) and High Blood Glucose Index (HBGI), capturing the asymmetric clinical severity of low vs.\ high glucose excursions. Building on multi-compartment meal and insulin kinetics, Kovatchev et al.~\cite{kovatchev2009insilico} introduced the UVA/Padova T1D Simulator, which received FDA acceptance as an animal-trial substitute, and Dalla Man et al.~\cite{dallaman2014uva} expanded it with refined hypoglycemia dynamics across 30 virtual subjects (10 adults, 10 adolescents, 10 children)---later exposed in Python via \texttt{simglucose}.
+
+\subsection{Deep Reinforcement Learning and G2P2C}
+Continuous-action deep RL algorithms offer model-free and hybrid alternatives for nonlinear control. Lillicrap et al.~\cite{lillicrap2016ddpg} introduced Deep Deterministic Policy Gradient (DDPG), and Fujimoto et al.~\cite{fujimoto2018td3} proposed Twin Delayed DDPG (TD3) to curb Q-value overestimation. In parallel, Schulman et al.~\cite{schulman2017ppo} formulated Proximal Policy Optimization (PPO) to prevent destructive policy updates via probability-ratio clipping, while Haarnoja et al.~\cite{haarnoja2018sac} introduced entropy-regularized Soft Actor-Critic (SAC).
+
+Adapting these methods to meal-unannounced T1D control, Hettiarachchi et al.~\cite{hettiarachchi2022embc} modeled glucose regulation as an average-reward POMDP solved with an LSTM-based PPO policy, removing manual CHO announcements. To span fine basal delivery alongside large prandial surges without skewed gradients, Hettiarachchi et al.~\cite{hettiarachchi2022nonlinear} introduced nonlinear continuous action mappings (including the exponential parameterization adopted in this project). Most recently, Hettiarachchi et al.~\cite{hettiarachchi2024g2p2c} proposed \textbf{G2P2C}, coupling PPO with an auxiliary glucose-dynamics predictor and short-horizon rollout planning to raise adult TIR to 72.69\% while nearly halving catastrophic failures relative to standalone PPO.
+
+\subsection{Food Vision Recognition and Indian Nutritional Databases}
+On the dietary assessment front, Anthimopoulos et al.~\cite{anthimopoulos2014food} introduced GoCARB to estimate carbohydrate portions from smartphone meal images for T1D users, and Sahoo et al.~\cite{sahoo2019foodai} scaled deep neural food classification in FoodAI across multi-ethnic dishes. Nevertheless, Western nutrition repositories poorly cover home-cooked South Asian meals and household utensils (\textit{katori}, \textit{roti}, \textit{paratha}). To bridge this dataset gap, Vijayakumar et al.~\cite{vijayakumar2024indb} compiled the Indian Nutrient Databank (INDB), standardizing nutrient profiles for over 1,000 composite Indian dishes and raw ingredients rooted in the Indian Food Composition Tables (IFCT).
+
+\section{Summary of Related Work and Research Gaps}
+Table~\ref{tab:lit-review} synthesizes the surveyed studies, contrasting their strengths against unresolved gaps that motivate our work.
+
+\begin{small}
+\begin{longtable}{@{}p{2.7cm}p{2.6cm}p{4.3cm}p{4.3cm}@{}}
+\caption{Summary of related work, key advantages, and research gaps.}
+\label{tab:lit-review}\\
+\toprule
+\textbf{Author, Year} & \textbf{Approach} & \textbf{Key Advantages} & \textbf{Limitations / Research Gaps}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Author, Year} & \textbf{Approach} & \textbf{Key Advantages} & \textbf{Limitations / Research Gaps}\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Steil et al., 2006~\cite{steil2006feasibility}; Laxminarayan et al., 2012~\cite{laxminarayan2012pid} & PID with Insulin Feedback & Minimal parameters; computationally lightweight closed-loop baseline & Slow reactive response to large unannounced meals due to CGM/insulin lag\\
+\midrule
+Atlas et al., 2010~\cite{atlas2010mdlogic} & MD-Logic Fuzzy Logic APS & Captures clinical rules without strict physiological ODE tuning & Heuristic rule sets struggle across wide inter-patient variability\\
+\midrule
+Hovorka et al., 2004~\cite{hovorka2004nonlinear}; Thabit \& Hovorka, 2016~\cite{thabit2016coming} & Nonlinear Model Predictive Control (MPC) & Accounts for insulin-on-board and constraints; strong nocturnal control & Depends on advance meal announcements and manual CHO counting\\
+\midrule
+Kovatchev et al., 1997~\cite{kovatchev1997symmetrization} & Symmetrized Risk Index (LBGI/HBGI) & Quantifies clinical asymmetry between hypo- and hyperglycemia & Diagnostic risk metric only; does not compute control actions\\
+\midrule
+Kovatchev et al., 2009~\cite{kovatchev2009insilico}; Dalla Man et al., 2014~\cite{dallaman2014uva} & UVA/Padova T1D Simulator & FDA-accepted multi-cohort simulator for safe pre-clinical trials & Fixed dietary scenarios unless coupled to external meal pipelines\\
+\midrule
+Lillicrap et al., 2016~\cite{lillicrap2016ddpg}; Fujimoto et al., 2018~\cite{fujimoto2018td3} & Off-policy Continuous RL (DDPG, TD3) & Replay-buffer sample reuse; TD3 clips double-Q overestimation & Sensitive to exploration noise in safety-critical T1D loops\\
+\midrule
+Schulman et al., 2017~\cite{schulman2017ppo}; Haarnoja et al., 2018~\cite{haarnoja2018sac} & PPO and Soft Actor-Critic (SAC) & Stable clipped on-policy updates (PPO); maximum-entropy exploration (SAC) & Purely model-free policies lack explicit short-horizon dynamics lookahead\\
+\midrule
+Hettiarachchi et al., 2022~\cite{hettiarachchi2022embc,hettiarachchi2022nonlinear} & Average-Reward PPO + Exponential Action & Removes CHO announcements; nonlinear mapping eases basal--bolus scaling & Lacks learned forward glucose model and interactive meal tooling\\
+\midrule
+Hettiarachchi et al., 2024~\cite{hettiarachchi2024g2p2c} & G2P2C (PPO + Aux Model + Planning) & Adds learned dynamics model and 6-step planning; beats BB on adult TIR & CLI-heavy training; slow CPU planning ($50$ rollouts); no food vision or Indian DB\\
+\midrule
+Anthimopoulos et al., 2014~\cite{anthimopoulos2014food}; Sahoo et al., 2019~\cite{sahoo2019foodai} & Vision Food Recognition (GoCARB, FoodAI) & Estimates CHO/food categories from meal photos & Limited Indian household-portion coverage; disconnected from APS control\\
+\midrule
+Vijayakumar et al., 2024~\cite{vijayakumar2024indb} & Indian Nutrient Databank (INDB) & Standardized nutrients for 1,014 composite Indian dishes & Static tabular resource without image detection or closed-loop coupling\\
+\end{longtable}
+\end{small}
+
+\section{Contributions of This Work}
+Starting from the open-source G2P2C codebase~\cite{hettiarachchi2024g2p2c}, our team addressed the deployment, dietary, training-throughput, and benchmarking gaps summarized in Table~\ref{tab:lit-review} through six concrete engineering and evaluation contributions:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Interactive Streamlit Simulation Console (\texttt{simulation\_app.py}):} Built a 2,210-line dark-themed web application supporting adult checkpoint auto-discovery, dual meal-input modes, interactive Plotly CGM/insulin visualizations, postprandial meal recovery timers, and one-click batch evaluation across all trained subjects.
+\item \textbf{Multimodal Food Vision Pipeline (\texttt{food\_vision.py}):} Engineered a 583-line computer-vision module that EXIF-normalizes and compresses uploaded meal images, queries Groq Vision LLMs (\texttt{qwen/qwen3.8-27b} with Llama fallbacks) under strict JSON schemas, and extracts physically visible dishes and portion counts.
+\item \textbf{Curated Food Database \& INDB Integration (\texttt{food\_database.py}, \texttt{indb.xlsx}):} Assembled 108 Indian and Western foods across 11 categories (1,270 lines with unit conversions) and linked them via \texttt{rapidfuzz} two-tier fuzzy matching to the 1,014-recipe INDB Excel databank (1,755 indexed names and bracketed aliases).
+\item \textbf{Mobile QR Camera Synchronization:} Embedded a local-LAN QR capture workflow (\texttt{?mobile=1}) inside \texttt{simulation\_app.py} so smartphone meal photographs sync automatically to the desktop simulation session via \texttt{.mobile\_sync/}.
+\item \textbf{Cloud Training Adaptation \& Codebase Streamlining (\texttt{kaggle\_train\_g2p2c.py}, \texttt{agents/}):} Developed a Kaggle GPU training runner with reduced CPU rollout parameters ($25$ planning simulations, $5$ test workers) and 5-rollout resume checkpointing, and pruned unused upstream RL baselines and legacy notebooks so the runtime workspace focuses strictly on G2P2C training, simulation, and food vision.
+\item \textbf{Bug Hardening \& 30-Hour Comparative Evaluation:} Resolved Gym environment re-registration crashes in \texttt{simglucose/\_\_init\_\_.py}, reduced UI startup latency via lazy imports and Streamlit caching, fixed scan/manual item-deletion state bugs, implemented $\pm 25\%$ uniform meal-variation testing, and executed 30-hour clinical-metric evaluations on five trained adult subjects (\texttt{\#002}, \texttt{\#003}, \texttt{\#004}, \texttt{\#005}, \texttt{\#007}) benchmarked directly against~\cite{hettiarachchi2024g2p2c}.
+\end{enumerate}
+
+% ============================================================================
+% CHAPTER 3: PROPOSED METHODOLOGY AND MODEL ARCHITECTURE
+% ============================================================================
+\chapter{Proposed Methodology and Model Architecture}
+
+\section{System Overview}
+Our platform connects two complementary pipelines inside one closed-loop testbed: (1) a \textbf{Food Detection, Nutritional Value Prediction, and Glucose Impact Assessment} module that converts meal photos or custom food lists into structured carbohydrate disturbances, and (2) the \textbf{G2P2C Reinforcement Learning Controller}, which infers continuous insulin pump rates purely from trailing glucose and insulin measurements without receiving meal announcements. Figure~\ref{fig:system-overview} depicts the end-to-end architecture.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.65cm and 0.9cm,
+  box/.style={draw,rounded corners,align=center,minimum height=0.9cm,text width=4.0cm,fill=black!3,font=\small},
+  widebox/.style={draw,rounded corners,align=center,minimum height=0.9cm,text width=11.0cm,fill=blue!4,font=\small},
+  arr/.style={-{Latex[length=2.2mm]},thick}
+]
+\node[box] (cam) {Meal Photo / Mobile QR\\or Manual Meal Builder};
+\node[box,right=of cam] (vision) {Groq Vision API\\(\texttt{qwen3.8-27b} / Llama)};
+\node[box,right=of vision] (db) {Two-Tier Fuzzy Match\\(\texttt{food\_database.py} + INDB)};
+\node[widebox,below=0.8cm of vision] (sim) {UVA/Padova Patient Simulator (\texttt{simglucose 0.2.2})\\Normal or $\pm 25\%$ Meal Disturbance $\rightarrow$ 5-min CGM Readings};
+\node[widebox,below=0.75cm of sim] (g2p2c) {G2P2C RL Controller (No Meal Announcement)\\LSTM Feature Extractor + PPO Actor--Critic + GlucoseModel + Short-Horizon Planner};
+\node[widebox,below=0.75cm of g2p2c] (eval) {Clinical Metrics \& Visualization Console\\Mean BG, TIR, TAR, TBR, CV, LBGI, HBGI, Meal Recovery Times};
+
+\draw[arr] (cam) -- (vision);
+\draw[arr] (vision) -- (db);
+\draw[arr] (db) -- node[right,font=\footnotesize]{CHO (g)} (sim);
+\draw[arr] (sim.south west) ++(2.2,0) -- node[left,font=\footnotesize]{CGM, Insulin} ([xshift=-2.2cm]g2p2c.north);
+\draw[arr] ([xshift=2.2cm]g2p2c.north) -- node[right,font=\footnotesize]{Exp. Insulin Rate} ([xshift=2.2cm]sim.south);
+\draw[arr] (g2p2c) -- (eval);
+\end{tikzpicture}
+\caption{End-to-end architecture integrating vision-based carbohydrate estimation with the G2P2C closed-loop controller.}
+\label{fig:system-overview}
+\end{figure}
+
+\section{Food Detection System with Nutritional Value Prediction and Glucose Impact Assessment}
+
+\subsection{Image Acquisition and Preprocessing}
+Meal photographs enter the console either from local uploads/webcams or through a LAN \textbf{Mobile QR Bridge} (\texttt{?mobile=1\&meal=...}) that writes synchronized camera captures into \texttt{.mobile\_sync/}. To keep inference fast and deterministic, \texttt{compress\_and\_encode\_image} in \texttt{food\_vision.py} corrects EXIF rotation, flattens alpha channels onto a white RGB background, resizes images with Lanczos resampling to at most $512\times 512$ pixels, and encodes JPEG payloads at quality 65 before base64 serialization (with HEIC/HEIF support via \texttt{pillow-heif}).
+
+\subsection{Vision-Language Inference and Two-Tier Fuzzy Matching}
+Preprocessed images are dispatched to the Groq Chat Completions endpoint using \texttt{qwen/qwen3.8-27b} (\texttt{reasoning\_effort="none"}, temperature $0.0$, max $800$ completion tokens) with automatic fallback to \texttt{meta-llama/llama-4-scout-17b-16e-instruct} and \texttt{llama-3.2-11b-vision-preview}. Prompt constraints require JSON-formatted output listing only visibly present items, counts, serving units (\textit{piece}, \textit{katori}, \textit{cup}, \textit{bowl}, \textit{plate}), visual locations, and gram/kilocalorie estimates.
+
+As shown in Figure~\ref{fig:food-vision-pipeline}, each predicted dish name passes through a three-tier standardization waterfall in \texttt{standardize\_with\_databases} using \texttt{rapidfuzz} (\texttt{fuzz.token\_set\_ratio}):
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Tier 1 --- Local Curated Database (\texttt{food\_database.py}):} Matches against 108 curated Indian and Western entries spanning 11 food categories (cutoff score $\ge 75$), returning simulation-ready household serving units and exact \texttt{carbs\_per\_unit} values (category distribution shown in Figure~\ref{fig:food-db-dist}).
+\item \textbf{Tier 2 --- Indian Nutrient Databank (\texttt{indb.xlsx}):} Matches against 1,014 composite Indian recipes and 1,755 indexed bracketed aliases (cutoff score $\ge 78$). Selected whenever Tier~1 yields no hit or when the INDB similarity score exceeds Tier~1 by more than 10 points; otherwise supplements Tier~1 matches with INDB protein and fat values.
+\item \textbf{Tier 3 --- AI Fallback \& Human Editing:} When neither database meets its threshold, carbohydrates default to $25\%$ of estimated gram weight, and users can modify counts, serving rates, or remove items interactively before committing meal totals.
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.6cm,
+  stepbox/.style={draw,rounded corners,align=center,minimum height=0.8cm,text width=3.1cm,fill=black!3,font=\footnotesize},
+  arr/.style={-{Latex[length=2.0mm]},thick}
+]
+\node[stepbox] (img) {Food Photo\\(512px, JPEG Q65)};
+\node[stepbox,right=of img] (vlm) {Groq Vision VLM\\(JSON Items + Qty)};
+\node[stepbox,right=of vlm] (t1) {Local DB Match\\(108 foods, $\ge 75$)};
+\node[stepbox,right=of t1] (t2) {INDB Excel Match\\(1,014 rows, $\ge 78$)};
+\node[stepbox,below=0.65cm of t2] (imp) {Glucose Impact\\(\texttt{RandomScenario} CHO)};
+\draw[arr] (img) -- (vlm);
+\draw[arr] (vlm) -- (t1);
+\draw[arr] (t1) -- (t2);
+\draw[arr] (t2) -- (imp);
+\end{tikzpicture}
+\caption{Food detection, two-tier fuzzy nutritional lookup, and glucose-impact pipeline.}
+\label{fig:food-vision-pipeline}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/food_db_distribution.png}
+\caption{Distribution of the 108 curated foods across 11 categories in \texttt{food\_database.py} (left) and mean carbohydrate content per default serving unit (right).}
+\label{fig:food-db-dist}
+\end{figure}
+
+\subsection{Glucose Impact Assessment}
+Summed carbohydrate totals for Breakfast, Lunch, and Dinner populate \texttt{RandomScenario} in \texttt{utils/extended\_scenario.py}. For fixed evaluation, variance is set to $10^{-8}$; for stochastic disturbance testing ($\pm p\%$ random variation), \texttt{create\_sim\_args} sets per-meal standard deviation $\sigma_{\text{meal}} = (\text{CHO} \cdot p / 100) / 3$ so truncated-normal sampling spans $\pm p\%$ around the nominal meal size. Impact is measured via postprandial peak BG and meal recovery latency (time required to settle at $\le 180$~mg/dL).
+
+\section{Proposed Controller: G2P2C Architecture and Training Design}
+
+\subsection{POMDP Formulation, State, Action, and Reward}
+Blood glucose regulation is cast as a continuing Partially Observable Markov Decision Process (POMDP) sampled every $\Delta t = 5$~minutes~\cite{hettiarachchi2024g2p2c}. Although \texttt{utils/options.py} defines generic defaults (\texttt{n\_features = 3}, \texttt{feature\_history = 48}), \texttt{agents/g2p2c/parameters.py} configures G2P2C strictly for meal-unannounced control (\texttt{use\_meal\_announcement = False}, \texttt{use\_carb\_announcement = False}, \texttt{use\_tod\_announcement = False}), compressing observations to \texttt{n\_features = 2} across \texttt{feature\_history = 12} steps (trailing 1 hour):
+\begin{equation}
+s_t = \left[\tilde{G}_{t-11:t},\; \tilde{I}_{t-11:t}\right] \in [-1, 1]^{12 \times 2},
+\end{equation}
+where $\tilde{G}$ and $\tilde{I}$ are linearly scaled CGM readings ($[39, 600]$~mg/dL) and pump insulin rates ($[0, 5]$~U/min).
+
+To represent both subtle basal adjustments and larger prandial insulin pulses smoothly, \texttt{utils/pumpAction.py} transforms the continuous policy output $a_t \in [-1, 1]$ through an exponential mapping (\texttt{action\_type = 'exponential'}, $S = 5$):
+\begin{equation}
+u_t = \mathrm{clip}\!\left(S \cdot \exp\bigl(4(a_t - 1)\bigr),\; u_{\min},\; u_{\max}\right) \in [0, 5]\text{ U/min}.
+\end{equation}
+
+The composite reward in \texttt{utils/reward\_func.py} scales the negated Kovatchev risk index $RI(G_t) = \mathrm{LBGI}(G_t) + \mathrm{HBGI}(G_t)$ relative to $G_{\max} = 600$~mg/dL, while assigning a sharp $-15$ penalty if BG falls into life-threatening hypoglycemia ($G_t \le 40$~mg/dL):
+\begin{equation}
+r_t = \begin{cases}
+-15, & G_t \le 40,\\
+0, & G_t \ge 600,\\
+\dfrac{-RI(G_t) - (-RI(600))}{0 - (-RI(600))}, & 40 < G_t < 600.
+\end{cases}
+\end{equation}
+
+\subsection{Neural Network Topology}
+As implemented in \texttt{agents/g2p2c/models.py} and illustrated in Figure~\ref{fig:g2p2c-architecture}, G2P2C separates the \textbf{Actor Network ($\Pi_\theta$)} and \textbf{Critic Network ($V_\phi$)} so policy and value gradients do not interfere directly, while using shared auxiliary prediction tasks to distill physiological features across both towers:
+\begin{itemize}[leftmargin=1.8em]
+\item \textbf{Temporal Feature Extractors ($E^\Pi, E^V$):} Each network begins with a single-layer LSTM (\texttt{n\_hidden = 16}, \texttt{n\_rnn\_layers = 1}) consuming the $12 \times 2$ sequence and emitting a 16-dimensional latent representation $h_t$.
+\item \textbf{Policy \& Value Heads ($\pi, v$):} Both \texttt{ActionModule} and \texttt{ValueModule} pass $h_t$ through three fully connected ReLU layers of width $2 \times 16 = 32$ units. Using \texttt{NormedLinear} projections (L2-normalized weights scaled by $0.1$), the Actor outputs Gaussian policy parameters $\mu_t = \tanh(\cdot)$ and $\sigma_t = \mathrm{sigmoid}(\cdot) + 10^{-5}$ (sampled and clamped to $[-1, 1]$), whereas the Critic outputs scalar state value $V(s_t)$.
+\item \textbf{Auxiliary Glucose Predictors ($M^\Pi, M^V$):} Each network attaches a \texttt{GlucoseModel} branch that concatenates $[h_t, a_t] \in \mathbb{R}^{17}$, applies one 16-unit ReLU hidden layer, and outputs a probabilistic one-step-ahead scaled CGM distribution $\mathcal{N}(\mu_{\text{cgm}}, \sigma_{\text{cgm}}^2)$ via $\tanh$ and $\mathrm{softplus}(\cdot + 10^{-5})$ heads.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.55cm and 0.8cm,
+  blk/.style={draw,rounded corners,align=center,minimum height=0.82cm,text width=4.4cm,fill=black!3,font=\footnotesize},
+  arr/.style={-{Latex[length=2.0mm]},thick}
+]
+\node[blk] (state) {Observed State $s_t \in [-1,1]^{12 \times 2}$\\(1-h CGM + Insulin History)};
+\node[blk,below=of state] (lstm) {Separate LSTMs $E^\Pi, E^V$\\(1 layer, 16 hidden units $\rightarrow h_t$)};
+\node[blk,below left=0.75cm and 0.45cm of lstm] (act) {Policy Head $\pi$ (3$\times$32 ReLU)\\$\mathcal{N}(\mu_t, \sigma_t^2)$, $a_t \in [-1,1]$};
+\node[blk,below right=0.75cm and 0.45cm of lstm] (val) {Value Head $v$ (3$\times$32 ReLU)\\Scalar Return Estimate $V(s_t)$};
+\node[blk,below=0.55cm of act] (gact) {Actor Aux $M^\Pi$ (17$\rightarrow$16 ReLU)\\Predicts $\hat{G}_{t+1} \sim \mathcal{N}(\mu_{\text{cgm}},\sigma_{\text{cgm}}^2)$};
+\node[blk,below=0.55cm of val] (gval) {Critic Aux $M^V$ (17$\rightarrow$16 ReLU)\\Predicts $\hat{G}_{t+1} \sim \mathcal{N}(\mu_{\text{cgm}},\sigma_{\text{cgm}}^2)$};
+
+\draw[arr] (state) -- (lstm);
+\draw[arr] (lstm) -| (act);
+\draw[arr] (lstm) -| (val);
+\draw[arr] (act) -- node[right,font=\scriptsize]{$a_t$} (gact);
+\draw[arr] (val) -- (gval);
+\end{tikzpicture}
+\caption{Dual-network G2P2C architecture verified from \texttt{agents/g2p2c/models.py} and \texttt{parameters.py}.}
+\label{fig:g2p2c-architecture}
+\end{figure}
+
+\subsection{Three-Phase Training Loop}
+As coded in \texttt{agents/g2p2c/g2p2c.py} and depicted in Figure~\ref{fig:g2p2c-training-flow}, each training iteration alternates parallel environment sampling with three sequential optimization stages up to $800,000$ total interactions:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Rollout Sampling \& Training Meal Protocol:} Sixteen parallel \texttt{Worker} instances ($w = 16$) step through virtual patients for $n_{\text{step}} = 256$ steps ($4,096$ steps/iteration). Training meals occur with $0.95$ probability (emulating occasional skipped meals) with nominal \texttt{[45, 85, 80]}~g and std \texttt{[5, 5, 10]}~g over 60-minute windows---producing uniform spreads over $30\text{--}60$~g breakfast, $70\text{--}100$~g lunch, and $50\text{--}110$~g dinner matching Table~1 of~\cite{hettiarachchi2024g2p2c}. Advantages $\hat{A}_t$ and value targets are computed via average-reward GAE ($\gamma = 1, \lambda = 1$) using a running \texttt{RewardNormalizer}, while transitions feed both the rollout buffer $D$ and a 25,000-entry \texttt{AuxiliaryBuffer} $B$.
+\item \textbf{Phase 1 --- Base PPO \& Value Update (\texttt{train\_pi}, \texttt{train\_vf}):} The Actor maximizes the clipped PPO objective ($\epsilon = 0.1$, entropy bonus $\beta_s = 0.001$, Adam $\mathrm{lr} = 3 \times 10^{-4}$, batch size $1024$, $5$ epochs) with KL early stopping whenever $\hat{d}_{\mathrm{KL}} > 1.5 \times 0.01$. The Critic minimizes MSE against GAE value targets.
+\item \textbf{Phase 2 --- Auxiliary Dynamics Learning (\texttt{train\_aux}):} Once $B$ fills ($25,000$ samples), both $M^\Pi$ and $M^V$ minimize Gaussian negative log-likelihood on next-step scaled CGM values while regularizing Actor KL divergence ($\beta_1 = 0.01$) and Critic MSE ($\beta_2 = 0.01$) toward post-PPO targets (\texttt{aux\_mode = 'dual'}).
+\item \textbf{Phase 3 --- Short-Horizon Planning (\texttt{train\_MCTS\_planning}):} Automatically triggers once Actor 1-step prediction RMSE drops below $15$~mg/dL. Freezing $E^\Pi$ and $M^\Pi$, \texttt{expert\_MCTS\_rollout} simulates $m$ batched 6-step ($30\text{-min}$) trajectories per buffered state, evaluates cumulative simulated reward plus terminal Critic value $V(s_{t+6})$, picks the highest-return initial action $a_t^*$, and refines $\pi$ via negative log-likelihood.
+\item \textbf{Learning-Rate Decay \& Checkpointing:} After $600,000$ interactions, $\beta_s$ drops to $0$ and Actor/Critic learning rates decay $10\times$ ($3 \times 10^{-4} \rightarrow 3 \times 10^{-5}$).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=0.5cm and 0.65cm,
+  pbox/.style={draw,rounded corners,align=center,minimum height=0.8cm,text width=10.6cm,fill=black!3,font=\footnotesize},
+  pboxh/.style={draw,rounded corners,align=center,minimum height=0.8cm,text width=10.6cm,fill=blue!5,font=\footnotesize},
+  arr/.style={-{Latex[length=2.0mm]},thick}
+]
+\node[pbox] (samp) {\textbf{Rollout Sampling:} $w=16$ workers $\times$ $256$ steps $\rightarrow$ Buffer $D$ ($4,096$) \& AuxBuffer $B$ ($25,000$)\\Average-reward GAE ($\gamma=1, \lambda=1$); randomized meals ($p=0.95$)};
+\node[pbox,below=of samp] (p1) {\textbf{Phase 1 --- PPO Actor \& Critic Update:} Clipped PPO ($\epsilon=0.1$, KL stop $0.015$) + Critic MSE (5 epochs)};
+\node[pbox,below=of p1] (p2) {\textbf{Phase 2 --- Auxiliary Model Learning:} If $|B|=25{,}000$, train $M^\Pi, M^V$ (CGM NLL + $\beta_1$ KL / $\beta_2$ MSE)};
+\node[pboxh,below=of p2] (p3) {\textbf{Phase 3 --- Short-Horizon Planning:} Active if Actor 1-step RMSE $<15$~mg/dL; freeze $E^\Pi,M^\Pi$,\\roll out $m$ 6-step trajectories ($m=25$ in Kaggle vs.\ $50$ default) $\rightarrow$ distill best $a_t^*$ into $\pi$};
+\node[pbox,below=of p3] (ckpt) {\textbf{Checkpoint \& Schedule:} Save resume snapshot every 5 rollouts; $10\times$ LR decay at $600\text{k}$; stop at $800\text{k}$};
+
+\draw[arr] (samp) -- (p1);
+\draw[arr] (p1) -- (p2);
+\draw[arr] (p2) -- (p3);
+\draw[arr] (p3) -- (ckpt);
+\draw[arr] (ckpt.east) -- ++(0.6,0) |- node[right,pos=0.25,font=\scriptsize]{Next Rollout} (samp.east);
+\end{tikzpicture}
+\caption{Three-phase G2P2C training loop with conditional planning and Kaggle resume checkpointing.}
+\label{fig:g2p2c-training-flow}
+\end{figure}
+
+% ============================================================================
+% CHAPTER 4: IMPLEMENTATION
+% ============================================================================
+\chapter{Implementation}
+
+\section{Technology Stack}
+Table~\ref{tab:tech-stack} summarizes the software stack and package versions specified in \texttt{requirements.txt} and used across training, simulation, vision estimation, and web deployment.
+
+\begin{table}[H]
+\centering
+\caption{Technology stack and key dependencies.}
+\label{tab:tech-stack}
+\begin{tabular}{@{}llp{6.2cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Library / Tool} & \textbf{Role in System}\\
+\midrule
+Language & Python 3.10.12 (target) & Core runtime environment\\
+RL Framework & PyTorch (\texttt{2.2.0+cu118}) & LSTM Actor--Critic, aux dynamics, planning\\
+T1D Simulator & \texttt{simglucose 0.2.2}, \texttt{gym 0.9.4} & UVA/Padova physiological patient engine\\
+Web Console & Streamlit (\texttt{1.64.0}) & Interactive dark-themed dashboard \& mobile sync\\
+Visualization & Plotly (\texttt{7.1.0}), Matplotlib (\texttt{3.5.0}) & Interactive glucose/insulin charts \& report plots\\
+Food Vision API & \texttt{groq >= 0.11.0} & Multimodal food item extraction (\texttt{qwen3.8-27b})\\
+Fuzzy Matching & \texttt{rapidfuzz >= 3.0.0} & \texttt{token\_set\_ratio} matching to DB/INDB\\
+Nutritional Data & \texttt{openpyxl >= 3.1.0}, \texttt{pandas 1.3.4} & Loading \texttt{indb.xlsx} (1,014 Indian recipes)\\
+Image \& QR & \texttt{pillow-heif >= 0.16.0}, \texttt{qrcode >= 8.0.0} & HEIC decoding and mobile camera QR bridge\\
+Numerics & NumPy (\texttt{1.26.3}), SciPy (\texttt{1.18.1}) & Metrics, GAE filtering, truncated-normal meals\\
+Cloud Training & Kaggle Notebooks (GPU/CPU) & Training adult patient weights (\texttt{kaggle\_train\_g2p2c.py})\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Modules and Implementation Details}
+The codebase inside \texttt{G2P2C/} is organized into modular packages:
+\begin{itemize}[leftmargin=1.8em]
+\item \textbf{\texttt{simulation\_app.py}:} Interactive Streamlit Simulation Console. Scans \texttt{trained\_weights/} for adult checkpoints (\texttt{g2p2c\_adult\_XXX\_\{Actor,Critic\}.pth}), provides Manual Entry and Scan Photo meal builders, exposes the LAN QR mobile bridge (\texttt{?mobile=1}), executes closed-loop simulations, renders Plotly traces, calculates clinical metrics and meal recovery intervals, and runs batch cohort evaluation with CSV export.
+\item \textbf{\texttt{food\_vision.py} and \texttt{food\_database.py}:} Handle image EXIF correction/compression, Groq Vision calls, two-tier fuzzy lookup against the 108-item local database and \texttt{indb.xlsx}, and household unit conversions.
+\item \textbf{\texttt{kaggle\_train\_g2p2c.py}:} Argparse-free Kaggle and local trainer for adult patient IDs 20--29 up to $800,000$ interactions, with automatic resume recovery and clean checkpoint export to \texttt{trained\_weights/}.
+\item \textbf{\texttt{agents/}:} Houses the streamlined \texttt{agents/g2p2c/} controller (\texttt{g2p2c.py}, \texttt{models.py}, \texttt{worker.py}, \texttt{core.py}, \texttt{parameters.py}) alongside \texttt{agents/std\_bb/BBController.py} (imported by \texttt{utils/pumpAction.py} for bolus compatibility).
+\item \textbf{\texttt{utils/}:} Contains \texttt{extended\_T1DSimEnv.py}, \texttt{extended\_scenario.py}, \texttt{statespace.py}, \texttt{pumpAction.py}, \texttt{reward\_func.py}, \texttt{reward\_normalizer.py}, and \texttt{options.py}.
+\end{itemize}
+
+\section{Training, Evaluation, and Engineering Modifications}
+Relative to the upstream G2P2C repository and paper~\cite{hettiarachchi2024g2p2c}, we introduced explicit parameter, pipeline, and runtime adjustments summarized in Table~\ref{tab:modifications}:
+
+\begin{table}[H]
+\centering
+\caption{Comparison of original G2P2C defaults versus our training and evaluation modifications.}
+\label{tab:modifications}
+\begin{tabular}{@{}p{3.4cm}p{4.3cm}p{5.8cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Original G2P2C Paper / Repo} & \textbf{Our Project Modification}\\
+\midrule
+Planning Rollouts ($m$) & $50$ per buffered state & Reduced to \textbf{25} in \texttt{kaggle\_train\_g2p2c.py} (saves $\sim$100~s/rollout CPU time)\\
+Testing Workers & $20$ parallel test workers & Reduced to \textbf{5} in \texttt{kaggle\_train\_g2p2c.py} (saves $\sim$65~s/rollout CPU time)\\
+Checkpointing & Episode checkpoint dump only & Periodic 5-rollout resume snapshot (\texttt{state.json}) + old-checkpoint pruning + \texttt{--resume}\\
+Inference Config & CLI \texttt{run\_RL\_agent.py} & \texttt{create\_sim\_args} in \texttt{simulation\_app.py} sets \texttt{aux\_buffer\_max = 1000}, workers $= 2$, dynamic \texttt{max\_test\_epi\_len}\\
+Evaluation Horizon & 24~h (00:00--24:00), 1,500 trials, fixed 40/80/60~g & \textbf{30~h} (00:00--30:00, 360 steps) with \textbf{60/50/70~g} meals under Normal (0\%) \& $\pm 25\%$ Random Variation\\
+Meal Randomization & Fixed evaluation meals & Dynamic $\sigma_{\text{meal}} = (\text{CHO} \cdot p/100)/3$ mapped to \texttt{RandomScenario} for $\pm 25\%$ uncertainty tests\\
+Dietary \& UI Tooling & CLI only; no food vision or Indian DB & Added Streamlit UI, Groq Vision, 108-food DB, INDB (\texttt{indb.xlsx}), Mobile QR camera bridge\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Runtime Hardening and Bug Fixes}
+Four software reliability issues were also resolved during integration testing:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Gym Re-registration Guard:} Under Streamlit reloads, \texttt{pkg\_resources.resource\_filename('simglucose', ...)} in \texttt{BBController.py} could trigger \texttt{simglucose/\_\_init\_\_.py} twice and raise \texttt{Cannot re-register id: simglucose-v0}. Adding spec-existence checks in \texttt{simglucose/\_\_init\_\_.py} and assigning unique per-run environment IDs (\texttt{simglucose-sim-\{seed\}-\{uuid\}-v0}) eliminated crashes.
+\item \textbf{Latency \& Caching Optimization:} Deferred heavy imports (\texttt{torch}, \texttt{plotly}, \texttt{utils.core}) until simulation execution, cached LAN IP discovery, QR generation, and model loading (\texttt{@st.cache\_resource}), and pinned \texttt{MPLCONFIGDIR} to avoid repeated font-cache rebuilds.
+\item \textbf{Meal Editor State Fixes:} Replaced an index-length check in the Scan Photo editor that resurrected deleted foods with persistent per-item UIDs, and enabled empty-list edits in Manual Entry.
+\item \textbf{Full Metric \& Batch Pipeline:} Added combined TAR, TBR, CV, Mean BG, Level~1/2 breakdowns, and dual-scenario CSV generation inside \texttt{simulation\_app.py}.
+\end{enumerate}
+
+\section{Testing and Validation Protocol}
+All five virtual adult subjects with saved checkpoints in \texttt{trained\_weights/} (\texttt{adult\#002}, \texttt{\#003}, \texttt{\#004}, \texttt{\#005}, and \texttt{\#007}) were tested inside \texttt{simglucose} using the Guardian RT sensor and Insulet pump over a continuous \textbf{30-hour window (00:00 to 30:00, $N = 360$ five-minute steps)} preceded by a 1-hour basal calibration phase (23:00--00:00), under random seed~42:
+\begin{itemize}[leftmargin=1.8em]
+\item \textbf{Scenario 1 --- Normal Meal:} Breakfast 60~g at 07:30, Lunch 50~g at 14:00, Dinner 70~g at 20:00 ($0\%$ variation; 180~g total CHO).
+\item \textbf{Scenario 2 --- Meal Variation:} Identical nominal schedule with $\pm 25\%$ uniform random CHO variation per meal.
+\end{itemize}
+Python syntax checks via \texttt{py\_compile} passed across \texttt{simulation\_app.py}, \texttt{food\_vision.py}, \texttt{food\_database.py}, and \texttt{simglucose/\_\_init\_\_.py} prior to evaluation.
+
+% ============================================================================
+% CHAPTER 5: RESULTS AND DISCUSSION
+% ============================================================================
+\chapter{Results and Discussion}
+
+\section{Evaluation Metrics}
+For each 30-hour glucose sequence $\{G_1, G_2, \dots, G_N\}$ ($N = 360$ samples), glycemic control is assessed with seven clinical indicators aligned with ATTD international consensus targets~\cite{hettiarachchi2024g2p2c,kovatchev1997symmetrization}:
+\begin{itemize}[leftmargin=1.8em]
+\item \textbf{Mean Blood Glucose (mg/dL):} $\mu = \frac{1}{N}\sum_{i=1}^{N} G_i$.
+\item \textbf{Time in Range (TIR, \%):} Fraction of samples satisfying $70 \le G_i \le 180$~mg/dL (clinical goal $>70\%$).
+\item \textbf{Time Above Range (TAR, \%):} Fraction of hyperglycemic samples $G_i > 180$~mg/dL (goal $<25\%$).
+\item \textbf{Time Below Range (TBR, \%):} Fraction of hypoglycemic samples $G_i < 70$~mg/dL (goal $<4\%$).
+\item \textbf{Coefficient of Variation (CV, \%):} Relative glycemic dispersion $\mathrm{CV} = \frac{\sigma}{\mu} \times 100$ (stability goal $<36\%$).
+\item \textbf{Low and High Blood Glucose Indices (LBGI, HBGI):} Computed from Kovatchev's symmetrization $f(G_i) = 1.509\bigl[(\ln G_i)^{1.084} - 5.381\bigr]$:
+\begin{equation}
+\mathrm{LBGI} = \frac{1}{N}\sum_{f(G_i) < 0} 10\,f(G_i)^2, \qquad
+\mathrm{HBGI} = \frac{1}{N}\sum_{f(G_i) > 0} 10\,f(G_i)^2.
+\end{equation}
+\end{itemize}
+
+\section{Experimental Results}
+All five available adult checkpoints in \texttt{trained\_weights/} (\texttt{adult\#002}, \texttt{\#003}, \texttt{\#004}, \texttt{\#005}, and \texttt{\#007}) were evaluated for 30 hours under seed~42 (noting that \texttt{adult\#001} weights were absent from \texttt{trained\_weights/} at evaluation time).
+
+\subsection{Scenario 1: Normal Meal Protocol}
+Table~\ref{tab:normal-meal-results} summarizes the Normal Meal run (60~g at 07:30, 50~g at 14:00, 70~g at 20:00). Without receiving any meal notifications, the five-subject cohort achieved a mean BG of $138.73 \pm 13.59$~mg/dL, mean TIR of $73.56 \pm 10.94\%$, mean TAR of $19.94 \pm 10.63\%$, mean TBR of $6.50 \pm 5.41\%$, mean CV of $34.87 \pm 7.64\%$, mean LBGI of $3.43 \pm 2.31$, and mean HBGI of $6.71 \pm 3.13$, with $0\%$ catastrophic sensor failures.
+
+\begin{table}[H]
+\centering
+\caption{Normal Meal scenario results (30h: 00:00--30:00; Breakfast 60~g@07:30, Lunch 50~g@14:00, Dinner 70~g@20:00).}
+\label{tab:normal-meal-results}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Adult Patient} & \textbf{Mean BG} & \textbf{TIR} & \textbf{TAR} & \textbf{TBR} & \textbf{CV} & \textbf{LBGI} & \textbf{HBGI}\\
+ & \textbf{(mg/dL)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & & \\
+\midrule
+\texttt{\#002} & 138.55 & 85.28 & 14.72 & 0.00 & 24.76 & 0.74 & 3.76\\
+\texttt{\#003} & 148.34 & 60.83 & 28.33 & 10.83 & 42.82 & 5.90 & 9.49\\
+\texttt{\#004} & 146.26 & 61.67 & 29.17 & 9.17 & 44.70 & 4.90 & 10.65\\
+\texttt{\#005} & 148.01 & 73.89 & 26.11 & 0.00 & 30.67 & 0.53 & 7.06\\
+\texttt{\#007} & 112.50 & 86.11 & 1.39 & 12.50 & 31.38 & 5.08 & 2.61\\
+\midrule
+\textbf{Cohort Mean $\pm$ SD} & \textbf{138.73 $\pm$ 13.59} & \textbf{73.56 $\pm$ 10.94} & \textbf{19.94 $\pm$ 10.63} & \textbf{6.50 $\pm$ 5.41} & \textbf{34.87 $\pm$ 7.64} & \textbf{3.43 $\pm$ 2.31} & \textbf{6.71 $\pm$ 3.13}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:trace-normal} shows the 30-hour CGM and insulin profile for \texttt{adult\#002}, demonstrating consistent return into the 70--180~mg/dL target band after each unannounced meal with zero hypoglycemia ($\mathrm{TBR} = 0.00\%$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/trace_adult002_normal.png}
+\caption{30-hour closed-loop CGM and insulin delivery trace for \texttt{adult\#002} under the Normal Meal scenario.}
+\label{fig:trace-normal}
+\end{figure}
+
+\subsection{Scenario 2: Meal Variation Protocol ($\pm 25\%$ Random)}
+Table~\ref{tab:variation-meal-results} presents the $\pm 25\%$ random meal variation scenario, where \texttt{RandomScenario} delivered 50.0~g at 07:30 ($-16.7\%$), 61.0~g at 14:00 ($+22.0\%$), and 83.0~g at 20:00 ($+18.6\%$) under seed~42 (total 194~g CHO vs.\ 180~g nominal). Across the five subjects, mean BG remained $138.59 \pm 13.78$~mg/dL with mean TIR of $76.33 \pm 6.59\%$, TAR of $18.17 \pm 6.36\%$, TBR of $5.50 \pm 6.43\%$, CV of $35.97 \pm 6.28\%$, LBGI of $3.28 \pm 2.50$, and HBGI of $6.39 \pm 2.10$.
+
+\begin{table}[H]
+\centering
+\caption{Meal Variation scenario results (30h: 00:00--30:00; nominal 60/50/70~g with $\pm 25\%$ random variation; delivered 50.0/61.0/83.0~g).}
+\label{tab:variation-meal-results}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Adult Patient} & \textbf{Mean BG} & \textbf{TIR} & \textbf{TAR} & \textbf{TBR} & \textbf{CV} & \textbf{LBGI} & \textbf{HBGI}\\
+ & \textbf{(mg/dL)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & & \\
+\midrule
+\texttt{\#002} & 135.84 & 86.94 & 11.67 & 1.39 & 24.91 & 1.83 & 3.54\\
+\texttt{\#003} & 160.20 & 71.11 & 28.89 & 0.00 & 38.12 & 0.78 & 9.21\\
+\texttt{\#004} & 140.14 & 70.00 & 19.72 & 10.28 & 44.34 & 7.21 & 7.80\\
+\texttt{\#005} & 139.87 & 81.11 & 18.89 & 0.00 & 35.85 & 1.36 & 6.91\\
+\texttt{\#007} & 116.88 & 72.50 & 11.67 & 15.83 & 36.63 & 5.23 & 4.47\\
+\midrule
+\textbf{Cohort Mean $\pm$ SD} & \textbf{138.59 $\pm$ 13.78} & \textbf{76.33 $\pm$ 6.59} & \textbf{18.17 $\pm$ 6.36} & \textbf{5.50 $\pm$ 6.43} & \textbf{35.97 $\pm$ 6.28} & \textbf{3.28 $\pm$ 2.50} & \textbf{6.39 $\pm$ 2.10}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figures~\ref{fig:trace-variation}, \ref{fig:cohort-comparison}, and~\ref{fig:cohort-breakdown} depict the \texttt{adult\#002} $\pm 25\%$ variation trajectory, side-by-side cohort TIR and Mean BG across both protocols, and patient-level glycemic range and risk-index decompositions.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.96\textwidth]{figures/trace_adult002_variation.png}
+\caption{30-hour closed-loop CGM and insulin delivery trace for \texttt{adult\#002} under the $\pm 25\%$ Meal Variation scenario.}
+\label{fig:trace-variation}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/cohort_comparison_30h.png}
+\caption{Comparison of Time in Range (left) and Mean Blood Glucose (right) across five trained adult subjects under Normal Meal and $\pm 25\%$ Meal Variation scenarios.}
+\label{fig:cohort-comparison}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/cohort_metrics_breakdown.png}
+\caption{Subject-wise glycemic range distribution (left: TIR, TAR, TBR) and Kovatchev risk breakdown (right: LBGI, HBGI) across all five evaluated adult subjects.}
+\label{fig:cohort-breakdown}
+\end{figure}
+
+\subsection{Comparison with Reference G2P2C Research Paper}
+To contextualize our 5-patient 30-hour results, Table~\ref{tab:paper-comparison} and Figure~\ref{fig:paper-comparison} compare our cohort averages directly against the Adult cohort benchmarks published in Hettiarachchi et al.~\cite{hettiarachchi2024g2p2c} (Tables~3 and~5 of the reference paper). Note that the reference paper averaged 1,500 random trials per subject across all 10 virtual adults over a 24-hour fixed schedule (40~g@08:00, 80~g@13:00, 60~g@20:00) using $m = 50$ planning rollouts, whereas our evaluation spans 30 hours across 5 Kaggle-trained adults ($m = 25$) under 60/50/70~g normal and $\pm 25\%$ varied meals.
+
+\begin{table}[H]
+\centering
+\caption{Comparison of our 5-patient 30-hour evaluation against the Adult cohort benchmarks in Hettiarachchi et al.~\cite{hettiarachchi2024g2p2c} (Mean $\pm$ SD).}
+\label{tab:paper-comparison}
+\begin{small}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Method (Study / Protocol)} & \textbf{Meal} & \textbf{TIR} & \textbf{TAR$^\dagger$} & \textbf{TBR$^\dagger$} & \textbf{LBGI} & \textbf{HBGI} & \textbf{Fail.}\\
+ & \textbf{Ann.} & \textbf{(\%)} & \textbf{(\%)} & \textbf{(\%)} & & & \textbf{(\%)}\\
+\midrule
+BBI (Paper, 10 Adults, 24h)~\cite{hettiarachchi2024g2p2c} & Yes & 71.02 $\pm$ 11.29 & 28.28 & 0.70 & 1.33 $\pm$ 1.60 & 7.02 $\pm$ 2.79 & 0.39\\
+BBHE (Paper, 10 Adults, 24h)~\cite{hettiarachchi2024g2p2c} & Yes & 69.78 $\pm$ 11.29 & 29.78 & 0.44 & 0.88 $\pm$ 1.37 & 7.11 $\pm$ 2.67 & 0.35\\
+A2C (Paper, 10 Adults, 24h)~\cite{hettiarachchi2024g2p2c} & No & 59.06 $\pm$ 14.31 & 38.61 & 2.32 & 2.14 $\pm$ 3.43 & 11.00 $\pm$ 5.44 & 9.11\\
+SAC (Paper, 10 Adults, 24h)~\cite{hettiarachchi2024g2p2c} & No & 61.76 $\pm$ 21.01 & 27.82 & 10.42 & 7.27 $\pm$ 5.69 & 10.12 $\pm$ 10.55 & 59.49\\
+PPO (Paper, 10 Adults, 24h)~\cite{hettiarachchi2024g2p2c} & No & 69.12 $\pm$ 10.53 & 29.37 & 1.50 & 1.64 $\pm$ 2.11 & 8.14 $\pm$ 3.05 & 2.79\\
+G2P2C (Paper, 10 Adults, 24h)~\cite{hettiarachchi2024g2p2c} & No & 72.69 $\pm$ 9.53 & 25.98 & 1.34 & 1.58 $\pm$ 1.74 & 7.36 $\pm$ 2.60 & 1.62\\
+\midrule
+\textbf{G2P2C Ours (Normal, 5 Adults, 30h)} & No & \textbf{73.56 $\pm$ 10.94} & \textbf{19.94} & 6.50 & 3.43 $\pm$ 2.31 & \textbf{6.71 $\pm$ 3.13} & \textbf{0.00}\\
+\textbf{G2P2C Ours (Var $\pm 25\%$, 5 Adults, 30h)} & No & \textbf{76.33 $\pm$ 6.59} & \textbf{18.17} & 5.50 & 3.28 $\pm$ 2.50 & \textbf{6.39 $\pm$ 2.10} & \textbf{0.00}\\
+\bottomrule
+\end{tabular}
+\end{small}
+\vspace{0.15cm}
+\begin{flushleft}
+\footnotesize $^\dagger$For reference paper rows, total TAR sums Hyper ($180$--$250$) and Severe Hyper ($>250$), and total TBR sums Hypo ($54$--$70$) and Severe Hypo ($<54$) reported in Table~5 of~\cite{hettiarachchi2024g2p2c}.
+\end{flushleft}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/paper_benchmark_comparison.png}
+\caption{Benchmark comparison of our 5-patient 30-hour G2P2C outcomes against Adult cohort baselines reported in Hettiarachchi et al.~\cite{hettiarachchi2024g2p2c} (left: TIR; right: LBGI + HBGI Risk Index).}
+\label{fig:paper-comparison}
+\end{figure}
+
+\section{Discussion}
+Synthesizing Tables~\ref{tab:normal-meal-results}--\ref{tab:paper-comparison} and Figures~\ref{fig:trace-normal}--\ref{fig:paper-comparison} highlights four core findings:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Competitive TIR \& Reduced Hyperglycemia vs.\ Published Baselines:} Even with Kaggle CPU speed optimizations ($m = 25$ planning simulations vs.\ $50$ in~\cite{hettiarachchi2024g2p2c}) and no meal announcements, our five-patient cohort achieved mean TIRs of $73.56\%$ (Normal) and $76.33\%$ ($\pm 25\%$ Variation)---exceeding the $70\%$ ATTD clinical threshold as well as the original paper's 10-adult averages for A2C ($59.06\%$), SAC ($61.76\%$), PPO ($69.12\%$), BBHE ($69.78\%$), BBI ($71.02\%$), and G2P2C ($72.69\%$). Cohort TAR ($18.17\%$--$19.94\%$) and HBGI ($6.39$--$6.71$) were also lower than the paper's G2P2C ($25.98\%$ TAR, $7.36$ HBGI), aided by a more evenly balanced 60/50/70~g daily meal split (vs.\ the paper's 80~g lunch spike) and the 6-hour nocturnal settling window.
+\item \textbf{Hypoglycemia Trade-Offs \& Longer Horizon Effects:} Cohort mean TBR ($6.50\%$ Normal; $5.50\%$ Variation) and LBGI ($3.28$--$3.43$) exceeded the paper's 10-adult averages ($1.34\%$ TBR, $1.58$ LBGI). Examining Figure~\ref{fig:cohort-breakdown} clarifies why: \texttt{adult\#007} operated at a lower baseline glucose ($112.50$--$116.88$~mg/dL), suppressing TAR to $1.39\%$ while accumulating $12.50\%$--$15.83\%$ TBR, and \texttt{adult\#003}/\texttt{\#004} contributed mild post-prandial/overnight undershoots, whereas \texttt{adult\#002} and \texttt{\#005} maintained $\mathrm{TBR} \le 1.39\%$. Furthermore, extending the simulation from 24~h to 30~h introduces an extended overnight fasting tail (24:00--30:00, visible near hour~29.8 in Figure~\ref{fig:trace-variation}) where halving planning rollouts ($25$ vs.\ $50$) modestly narrows lookahead search against late downward drift. Crucially, $0\%$ of our runs reached catastrophic failure bounds ($\le 40$ or $\ge 600$~mg/dL), outperforming the paper's $1.62\%$ G2P2C and $2.79\%$ PPO failure rates.
+\item \textbf{Stochastic Inference Variability:} Because \texttt{ActionModule.forward} draws Gaussian noise $z \sim \mathcal{N}(0, 1)$ at each step and \texttt{run\_simulation} seeds only the \texttt{simglucose} environment rather than PyTorch's global RNG, single-seed trials exhibit mild run-to-run dispersion---explaining why \texttt{adult\#003} and \texttt{\#004} scored higher TIR in the $\pm 25\%$ trial (where the random 50~g breakfast also dampened the morning rise) than in the Normal trial.
+\item \textbf{Clinical \& Simulator Limitations:} Current results reflect five \textit{in silico} adults without exercise disturbances, sensor dropouts, or dedicated low-glucose suspend safeguards; real-world deployment would require multi-seed validation across all 30 virtual subjects plus hardware-level insulin-on-board limits.
+\end{enumerate}
+
+% ============================================================================
+% CHAPTER 6: CONCLUSION AND FUTURE WORK
+% ============================================================================
+\chapter{Conclusion and Future Work}
+
+\section{Conclusion}
+This minor project transformed the G2P2C deep reinforcement learning framework into a complete, user-centric closed-loop glucose simulation and dietary-estimation platform. On the control side, we adapted G2P2C for cloud GPU training with CPU-efficient rollout settings ($25$ planning simulations, $5$ test workers) and 5-rollout resume checkpointing, preserving meal-unannounced dosing via an LSTM actor--critic backbone, auxiliary glucose prediction, and exponential insulin mapping. On the dietary and usability side, we built a 2,210-line Streamlit Simulation Console featuring a LAN QR smartphone bridge, Groq Vision food extraction, and two-tier fuzzy lookup combining a 108-food local database with the 1,014-recipe Indian Nutrient Databank.
+
+Thirty-hour \textit{in silico} testing across five trained adult subjects (\texttt{adult\#002}, \texttt{\#003}, \texttt{\#004}, \texttt{\#005}, and \texttt{\#007}) yielded $0\%$ catastrophic failures and cohort mean TIRs of $73.56\%$ (Normal Meal) and $76.33\%$ ($\pm 25\%$ Random Meal Variation)---comparing favorably with the $72.69\%$ adult TIR benchmark of Hettiarachchi et al.~\cite{hettiarachchi2024g2p2c} while exposing inter-subject hypoglycemia/hyperglycemia trade-offs over extended nocturnal windows.
+
+\section{Future Work}
+Several practical enhancements are planned beyond this minor project:
+\begin{enumerate}[leftmargin=1.8em]
+\item \textbf{Full 30-Subject Training \& Multi-Seed Averaging:} Complete Kaggle training for the remaining adult subjects (\texttt{\#001}, \texttt{\#006}, \texttt{\#008}--\texttt{\#010}), adolescent/child cohorts, and enforce deterministic PyTorch RNG seeding alongside multi-seed Monte Carlo batch evaluation.
+\item \textbf{In-App Multi-Algorithm Benchmarking:} Integrate additional RL baselines (e.g., PPO, SAC, TD3) and Basal-Bolus controllers directly inside \texttt{simulation\_app.py} for side-by-side trace overlays.
+\item \textbf{Exercise \& Sensor-Fault Perturbations:} Extend \texttt{extended\_scenario.py} to simulate aerobic exercise sensitivity shifts, CGM dropout gaps, and safety-layer insulin-on-board caps.
+\item \textbf{Reference-Scaled Portion Estimation:} Pair \texttt{food\_vision.py} with monocular depth cues or plate-size calibration to tighten gram-weight accuracy for complex Indian curries and mixed plates.
+\end{enumerate}
+
+% ============================================================================
+% REFERENCES
+% ============================================================================
+\clearpage
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{References}
+
+\bibitem{dimeglio2018t1d}
+L.~A.~DiMeglio, C.~Evans-Molina, and R.~A.~Oram,
+``Type 1 diabetes,''
+\emph{The Lancet}, vol.~391, no.~10138, pp.~2449--2462, 2018.
+
+\bibitem{hettiarachchi2024g2p2c}
+C.~Hettiarachchi, N.~Malagutti, C.~J.~Nolan, H.~Suominen, and E.~Daskalaki,
+``G2P2C---A modular reinforcement learning algorithm for glucose control by glucose prediction and planning in Type 1 Diabetes,''
+\emph{Biomedical Signal Processing and Control}, vol.~90, p.~105839, 2024.
+
+\bibitem{hettiarachchi2022embc}
+C.~Hettiarachchi, N.~Malagutti, C.~Nolan, E.~Daskalaki, and H.~Suominen,
+``A reinforcement learning based system for blood glucose control without carbohydrate estimation in Type 1 Diabetes: In silico validation,''
+in \emph{Proc. 44th Annual International Conference of the IEEE Engineering in Medicine \& Biology Society (EMBC)}, pp.~950--956, 2022.
+
+\bibitem{hettiarachchi2022nonlinear}
+C.~Hettiarachchi, N.~Malagutti, C.~J.~Nolan, H.~Suominen, and E.~Daskalaki,
+``Non-linear continuous action spaces for reinforcement learning in Type 1 Diabetes,''
+in \emph{AI 2022: Advances in Artificial Intelligence}, Lecture Notes in Computer Science, Springer, pp.~557--570, 2022.
+
+\bibitem{steil2006feasibility}
+G.~M.~Steil, K.~Rebrin, C.~Darwin, F.~Hariri, and M.~F.~Saad,
+``Feasibility of automating insulin delivery for the treatment of type 1 diabetes,''
+\emph{Diabetes}, vol.~55, no.~12, pp.~3344--3350, 2006.
+
+\bibitem{laxminarayan2012pid}
+S.~Laxminarayan, J.~Reifman, and G.~M.~Steil,
+``Use of a Food and Drug Administration-approved type 1 diabetes mellitus simulator to evaluate and optimize a proportional-integral-derivative controller,''
+\emph{Journal of Diabetes Science and Technology}, vol.~6, no.~6, pp.~1335--1346, 2012.
+
+\bibitem{atlas2010mdlogic}
+E.~Atlas, R.~Nimri, S.~Miller, E.~A.~Grunberg, and M.~Phillip,
+``MD-logic artificial pancreas system: a pilot study in adults with type 1 diabetes,''
+\emph{Diabetes Care}, vol.~33, no.~5, pp.~1072--1076, 2010.
+
+\bibitem{hovorka2004nonlinear}
+R.~Hovorka, V.~Canonico, L.~J.~Chassin, U.~Haueter, M.~Massi-Benedetti, M.~O.~Federici, T.~R.~Pieber, H.~C.~Schaller, L.~Schaupp, T.~Vering, and M.~E.~Wilinska,
+``Nonlinear model predictive control of glucose systems in type 1 diabetes,''
+\emph{Physiological Measurement}, vol.~25, no.~4, pp.~905--920, 2004.
+
+\bibitem{thabit2016coming}
+H.~Thabit and R.~Hovorka,
+``Coming of age: the artificial pancreas for type 1 diabetes,''
+\emph{Diabetologia}, vol.~59, no.~9, pp.~1795--1805, 2016.
+
+\bibitem{kovatchev1997symmetrization}
+B.~P.~Kovatchev, D.~J.~Cox, L.~A.~Gonder-Frederick, and W.~Clarke,
+``Symmetrization of the blood glucose measurement scale and its applications,''
+\emph{Diabetes Care}, vol.~20, no.~11, pp.~1655--1658, 1997.
+
+\bibitem{kovatchev2009insilico}
+B.~P.~Kovatchev, M.~Breton, C.~Dalla Man, and C.~Cobelli,
+``In silico preclinical trials: a proof of concept in closed-loop control of type 1 diabetes,''
+\emph{Journal of Diabetes Science and Technology}, vol.~3, no.~1, pp.~44--55, 2009.
+
+\bibitem{dallaman2014uva}
+C.~Dalla Man, F.~Micheletto, D.~Lv, M.~Breton, B.~Kovatchev, and C.~Cobelli,
+``The UVA/PADOVA Type 1 Diabetes Simulator: new features,''
+\emph{Journal of Diabetes Science and Technology}, vol.~8, no.~1, pp.~26--34, 2014.
+
+\bibitem{schulman2017ppo}
+J.~Schulman, F.~Wolski, P.~Dhariwal, A.~Radford, and O.~Klimov,
+``Proximal policy optimization algorithms,''
+\emph{arXiv preprint arXiv:1707.06347}, 2017.
+
+\bibitem{haarnoja2018sac}
+T.~Haarnoja, A.~Zhou, P.~Abbeel, and S.~Levine,
+``Soft actor-critic: off-policy maximum entropy deep reinforcement learning with a stochastic actor,''
+in \emph{Proc. 35th International Conference on Machine Learning (ICML)}, PMLR vol.~80, pp.~1861--1870, 2018.
+
+\bibitem{fujimoto2018td3}
+S.~Fujimoto, H.~van Hoof, and D.~Meger,
+``Addressing function approximation error in actor-critic methods,''
+in \emph{Proc. 35th International Conference on Machine Learning (ICML)}, PMLR vol.~80, pp.~1587--1596, 2018.
+
+\bibitem{lillicrap2016ddpg}
+T.~P.~Lillicrap, J.~J.~Hunt, A.~Pritzel, N.~Heess, T.~Erez, Y.~Tassa, D.~Silver, and D.~Wierstra,
+``Continuous control with deep reinforcement learning,''
+in \emph{Proc. 4th International Conference on Learning Representations (ICLR)}, 2016.
+
+\bibitem{anthimopoulos2014food}
+M.~M.~Anthimopoulos, L.~Dehais, P.~Diem, and S.~Mougiakakou,
+``A food recognition system for diabetic patients based on an optimized bag-of-features model,''
+\emph{IEEE Journal of Biomedical and Health Informatics}, vol.~18, no.~4, pp.~1261--1271, 2014.
+
+\bibitem{sahoo2019foodai}
+D.~Sahoo, W.~Hao, S.~Ke, W.~Xiongwei, H.~Le, P.~Achananuparp, E.-P.~Lim, and S.~C.~H.~Hoi,
+``FoodAI: food image recognition via deep learning for smart food logging,''
+in \emph{Proc. 25th ACM SIGKDD International Conference on Knowledge Discovery \& Data Mining}, pp.~2260--2268, 2019.
+
+\bibitem{vijayakumar2024indb}
+A.~Vijayakumar, H.~B.~Dubasi, A.~Awasthi, and L.~M.~Jaacks,
+``Development of an Indian Food Composition Database,''
+\emph{Current Developments in Nutrition}, vol.~8, no.~7, p.~103790, 2024.
+
+\end{thebibliography}
+
+% ============================================================================
+% APPENDIX
+% ============================================================================
+\appendix
+\chapter{Experimental Settings and Console Reproduction}
+\section{Active G2P2C Hyperparameters}
+Table~\ref{tab:hyperparams} lists the hyperparameters enforced by \texttt{agents/g2p2c/parameters.py}, \texttt{kaggle\_train\_g2p2c.py}, and \texttt{simulation\_app.py}.
+
+\begin{table}[H]
+\centering
+\caption{Active G2P2C controller and training/evaluation configuration.}
+\label{tab:hyperparams}
+\begin{tabular}{@{}llp{6.2cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Description}\\
+\midrule
+\texttt{sensor} / \texttt{pump} & GuardianRT / Insulet & CGM sensor and insulin pump hardware\\
+\texttt{feature\_history} & 12 (1~hour) & Trailing 5-min steps in state tensor\\
+\texttt{n\_features} & 2 & Scaled CGM and delivered insulin rate\\
+\texttt{n\_hidden} / \texttt{n\_rnn\_layers} & 16 / 1 & LSTM hidden units and recurrent depth\\
+\texttt{action\_type} / \texttt{action\_scale} & \texttt{exponential} / 5 & Non-linear insulin action mapping\\
+\texttt{return\_type} / $\gamma$ / $\lambda$ & \texttt{average} / 1.0 / 1.0 & Average-reward GAE configuration\\
+\texttt{eps\_clip} / \texttt{target\_kl} & 0.1 / 0.01 & PPO surrogate clipping and KL stop\\
+\texttt{pi\_lr} / \texttt{vf\_lr} / \texttt{aux\_lr} & $3 \times 10^{-4}$ & Adam learning rates ($10\times$ decay at 600k)\\
+\texttt{aux\_mode} / \texttt{aux\_buffer\_max} & \texttt{dual} / 25,000 & Dual Actor/Critic dynamics replay capacity\\
+\texttt{planning\_n\_step} & 6 (30~min) & Lookahead horizon in \texttt{expert\_MCTS\_rollout}\\
+\texttt{n\_planning\_simulations} & 50 default (\textbf{25} Kaggle) & Parallel planning rollouts per state\\
+\texttt{n\_training\_workers} / \texttt{n\_testing\_workers} & 16 / \textbf{5} Kaggle (20 def.) & Parallel rollout and evaluation workers\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducing the Simulation Console}
+To start the web dashboard locally from the \texttt{G2P2C/} root folder:
+\begin{verbatim}
+streamlit run simulation_app.py
+\end{verbatim}
+Set \texttt{MAIN\_PATH} (auto-populated if missing) and \texttt{GROQ\_API\_KEY} inside \texttt{.env} to activate the Scan Photo and Mobile QR Bridge tabs. Inside the console, expand \textit{Batch Evaluate All Available Adult Patients} and click \textit{Run Both 30h Report Scenarios (Normal + $\pm$25\%)} to regenerate the Chapter~5 evaluation tables and CSV logs.
+
+\end{document}
