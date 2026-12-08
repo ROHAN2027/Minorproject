@@ -1,0 +1,65 @@
+Here is a complete, structured draft combining general diabetes background with a specific focus on Type 1 Diabetes (for your G2P2C work), including why each type is dangerous, verified global statistics, and the exact official sources to cite in your report.
+
+1. What is Diabetes?
+
+Diabetes mellitus is a chronic metabolic disorder characterized by persistently high blood glucose (sugar) levels.
+• How the body normally works: When you eat, food is broken down into glucose, which enters your bloodstream. The pancreas releases a hormone called insulin that unlocks body cells so glucose can enter and provide energy.
+• What happens in diabetes: Either the pancreas fails to produce enough insulin, or the body's cells cannot effectively use the insulin it produces. Without insulin working properly, glucose builds up in the blood, causing severe damage to blood vessels, nerves, the heart, kidneys, and eyes over time.
+
+2. Types of Diabetes
+
+• Type 1 Diabetes (Your G2P2C Focus): An autoimmune condition where the immune system destroys the insulin-producing beta cells in the pancreas. The body produces little to no insulin. It usually develops rapidly in children, teenagers, or young adults, and patients require lifelong daily insulin therapy (injections or an automated insulin pump/Artificial Pancreas) to survive.
+• Type 2 Diabetes: A metabolic condition where the body becomes resistant to insulin and the pancreas cannot make enough to keep blood sugar normal. It develops gradually, is linked to genetics, excess weight, and physical inactivity, and is often managed initially with lifestyle changes and oral medications before insulin is needed.
+• Gestational Diabetes: High blood sugar that develops during pregnancy in women who did not previously have diabetes. It usually resolves after delivery but increases future Type 2 diabetes risk for both mother and baby.
+
+3. Which Type is More Dangerous and Why?
+
+In medical and engineering reports, both Type 1 and Type 2 are dangerous, but in completely different ways. Explaining this contrast clearly justifies why your G2P2C system is needed:
+• Type 1 Diabetes is more immediately life-threatening (Acute Danger):
+	• Because the body produces zero insulin, missing doses or miscalculating insulin causes rapid, severe spikes (diabetic ketoacidosis / DKA) or sudden, fatal drops in blood sugar (severe hypoglycemia), which can cause seizures, coma, or death within hours.
+	• Patients face a constant 24/7 mental burden of calculating carb intake and dosing insulin—which is the exact clinical problem automated controllers like G2P2C solve.
+• Type 2 Diabetes is more dangerous at a global population scale (Silent & Widespread Danger):
+	• It affects over 90%–95% of all diabetes patients and develops silently over years without obvious symptoms. Nearly half of patients are diagnosed only after irreversible organ damage (heart disease, stroke, kidney failure, or blindness) has already started.
+
+4. Official Worldwide Statistics (For Your Report)
+
+
+A. Overall Global Diabetes Burden
+
+
+Metric	Global Figure	Source Institution
+Total Adults Living with Diabetes (18+ yrs)	830 million (14% of all adults worldwide)	World Health Organization (WHO)
+Total Adults Living with Diabetes (20–79 yrs)	589 million (projected to reach 853 million by 2050)	International Diabetes Federation (IDF)
+Type 2 Diabetes Share	Over 90% – 95% of all diabetes cases	WHO / IDF
+Type 1 Diabetes Share	~5% – 10% of all diabetes cases	WHO
+Annual Global Deaths	2.0 million direct deaths (3.4 million attributable deaths)	WHO / IDF
+
+
+B. Type 1 Diabetes Specific Statistics (Directly Relevant to G2P2C)
+
+
+Metric	Global Figure	Source Institution
+Total People Living with Type 1 Diabetes (All Ages)	9.5 million people globally	IDF Diabetes Atlas (11th Ed.) / T1D Index
+Children & Youth with Type 1 (Under Age 20)	1.85 – 1.9 million globally	IDF Diabetes Atlas (11th Ed.) / T1D Index
+Adults with Type 1 (Aged 20+)	~7.6 million (nearly 80% of all T1D patients)	T1D Index / The Lancet Diabetes & Endocrinology
+New Type 1 Cases Diagnosed Annually	~500,000+ new cases every year across all ages	IDF Diabetes Atlas / T1D Index
+Projected Type 1 Cases by 2040	13.5 – 17.4 million (a 60%–107% rise from 2021)	T1D Index / The Lancet Diabetes & Endocrinology
+Annual Premature Deaths from Type 1	~175,000 deaths per year globally	T1D Index
+Average Healthy Years Lost (Diagnosed at Age 10)	32 years lost globally (up to 46+ years in low-income regions)	T1D Index
+
+
+5. Exact Sources Where These Statistics Come From
+
+You can cite these internationally recognized institutions in the Introduction and References sections of your report:
+1. International Diabetes Federation (IDF) – IDF Diabetes Atlas, 11th Edition (2025):
+	• What it provides: The global gold-standard epidemiological dataset for total diabetes cases, Type 1 vs. Type 2 breakdowns, and 2050 projections.
+	• URL: diabetesatlas.org
+2. World Health Organization (WHO) – Diabetes Fact Sheet:
+	• What it provides: Global adult prevalence (830 million), mortality rates, and public health burden figures.
+	• URL: who.int
+3. Type 1 Diabetes (T1D) Index (Breakthrough T1D / JDRF, IDF, and ISPAD):
+	• What it provides: Dedicated global and country-by-country Type 1 diabetes prevalence, mortality, and "healthy years lost" data—ideal for justifying automated insulin delivery research like G2P2C.
+	• URL: t1dindex.org
+4. Peer-Reviewed Journal Citation (Lancet):
+	• Gregory, G. A., et al. (2022) & T1D Index Consortium. "Global incidence, prevalence, and mortality of type 1 diabetes in 2021 with projection to 2040: a modelling study." The Lancet Diabetes & Endocrinology, 10(10), 741–760.
+Would you like me to format this into a ready-to-paste Introduction section tailored for your G2P2C thesis/paper, or add India-specific Type 1 Diabetes statistics?

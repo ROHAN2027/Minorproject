@@ -1,0 +1,8 @@
+**Overview & Epidemiology:** Diabetes types and prevalence statistics.
+**Current Management Landscape:** Existing solutions and their limitations.
+**Problem Statement & Objective:** Designing an automated glucose controller.
+**Automated Carbohydrate Estimation:** Groq Vision API (`qwen3.8-27b` / Llama) architecture, database integration using the Indian Nutrient Databank (INDB) and supplementary food dataset, and why it is used.
+**Reinforcement Learning & G2P2C Architecture:** Why RL outperforms traditional methods, the G2P2C model structure, and its importance.
+**Simulation Environment (`simglucose`):** Virtual patient modeling architecture and role in safe validation.
+**End-to-End System Integration:** Connecting the food vision app, INDB + food database, and G2P2C controller.
+**Results, Future works & Evaluation:** Key performance metrics and simulation outcomes.
