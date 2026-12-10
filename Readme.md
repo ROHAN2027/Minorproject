@@ -1,293 +1,282 @@
-![header](img/header.png)
-<h1>G2P2C: Reinforcement Learning based Artificial Pancreas Systems.</h1>
+# G2P2C — Glucose Control Simulation & Training Guide
 
-![license](https://img.shields.io/badge/License-MIT-yellow.svg)
-[![capsml](https://img.shields.io/badge/Web-CAPSML-red)](https://capsml.com/)
-[![python_sup](https://img.shields.io/badge/python-3.10.12-black.svg?)](https://www.python.org/downloads/release/python-31012/)
-[![CI](https://github.com/ROHAN2027/Minorproject/actions/workflows/python-app.yml/badge.svg)](https://github.com/ROHAN2027/Minorproject/actions/workflows/python-app.yml)
-[![DOI](https://img.shields.io/badge/DOI-10.25911/CXAQ--3151-blue)](http://hdl.handle.net/1885/305591)
+Welcome! This project uses **G2P2C** (a Deep Reinforcement Learning controller) inside the **SimGlucose** Type-1 Diabetes simulator, along with a **Streamlit web console** (`simulation_app.py`) where you can plan meals, scan food photos for carbs, simulate blood glucose, and evaluate insulin controllers.
 
-**G2P2C** is a project to develop Reinforcement Learning (RL)-based Artificial Pancreas Systems (APS), with the aim to automate treatment in Type 1 Diabetes (T1D). 
+This guide is written step-by-step so anyone—even on their very first day—can set up, run, train, evaluate, and extend the project.
 
-![#c5f015](https://placehold.co/15x15/c5f015/c5f015.png) `Notes/Update: In 2024, we released RL4T1D: https://github.com/RL4H/RL4T1D, which is based on this original codebase (G2P2C). The new project simplifies and improves the process of integrating new RL algorithms, managing the interface between the environments/agents, experimentation pipelines, logging, and benchmarking. Future work will be based on RL4T1D. Further supplementary resources: CAPSML (2021-present): https://capsml.com/, GluCoEnv: https://github.com/RL4H/GluCoEnv.`
+---
 
-**Background:** Type 1 Diabetes (T1D) is casued by the autoimmune destruction of the islet beta-cells and results in absolute insulin deficiency (cover image: Human islet of Langerhans created by Stable Diffusion). Hence, external administration of insulin is required to maintain glucose levels, which is cruicial as both low and high glucose levels are detrimental to health. This is usually done through an insulin pump attached to the body. An continuous glucose sensor is also attached to measure the glucose levels so that a control algorithm can estimate the appropriate insulin dose. In this project we design Reinforcement Learning (RL) based Artificial Pancreas Systems (APS) for the glucose control problem. The figure below shows the main components of an APS. 
+## 1. Codebase Structure
 
-<p align="center">
-<img src="img/gif_aps.gif" width="70%" alt="APS">
-</p>
-
-### Artificial Pancreas System (APS) Workflow
-Below is a conceptual representation of how the Reinforcement Learning agent interacts with the T1D patient environment:
-
-```mermaid
-flowchart TD
-    subgraph Environment ["In-Silico Patient Environment (simglucose)"]
-        P["Patient Metabolism & Physiology"]
-        S["Continuous Glucose Monitor - Sensor"]
-        M["External Disturbances: Meals, Exercise"]
-        M -.->|Impacts| P
-        P -->|Blood Glucose| S
-    end
-
-    subgraph Controller ["RL Agent / Artificial Pancreas"]
-        A["RL Policy Network"]
-        R["Reward Calculation"]
-        I["Insulin Pump - Actuator"]
-        A -->|Calculates Dose| I
-        S -->|State: CGM Readings| A
-        S -->|State: CGM Readings| R
-        R -.->|Feedback for Training| A
-    end
-
-    I -->|Insulin Delivery| P
+```text
+G2P2C/
+├── simulation_app.py          # Main Streamlit web app (run simulations, view charts, batch eval)
+├── kaggle_train_g2p2c.py      # Script to train G2P2C models locally or on Kaggle GPU
+├── food_vision.py             # Groq Vision AI pipeline to estimate carbs from food photos
+├── food_database.py           # Nutrition lookup & fuzzy matching (Indian + Western foods)
+├── indb.xlsx                  # INDB nutrition Excel database used by food_vision.py
+├── requirements.txt           # Python dependencies (pinned for Python 3.13 / .venv)
+├── example.env                # Template for your .env configuration file
+├── .env                       # Your local config (created from example.env; git-ignored)
+│
+├── agents/                    # Controller / RL agent implementations
+│   ├── g2p2c/
+│   │   ├── g2p2c.py           # Main G2P2C PPO + Auxiliary + MCTS planning training loop
+│   │   ├── models.py          # ActorCritic, FeatureExtractor (LSTM), GlucoseModel, ActionModule
+│   │   ├── parameters.py      # G2P2C hyperparameter defaults (set_args)
+│   │   ├── worker.py          # Simulation worker for training & testing rollouts
+│   │   └── core.py            # AuxiliaryBuffer, Memory, BGPredBuffer
+│   └── std_bb/
+│       └── BBController.py    # Standard Basal-Bolus baseline controller
+│
+├── environments/
+│   └── simglucose/            # Bundled UVa/Padova Type-1 Diabetes simulator source
+│
+├── utils/                     # Simulation helpers & RL environment wrappers
+│   ├── core.py                # Environment creation (get_env, get_patient_env), risk_index, logging
+│   ├── options.py             # CLI options & reads MAIN_PATH from .env (via python-decouple)
+│   ├── pumpAction.py          # Insulin pump wrapper & action scaling (exponential, normal, etc.)
+│   ├── statespace.py          # Builds rolling CGM/insulin/meal state vectors for the agent
+│   ├── reward_func.py         # Reward shaping functions
+│   ├── reward_normalizer.py   # Running reward normalization
+│   ├── extended_scenario.py   # Custom & random meal scenario generators
+│   └── extended_T1DSimEnv.py  # Extended SimGlucose Gym environment
+│
+└── trained_weights/           # Trained .pth Actor/Critic weights (git-ignored)
+    ├── README.md              # Weight naming & patient ID reference
+    ├── g2p2c_adult_002_Actor.pth
+    ├── g2p2c_adult_002_Critic.pth
+    └── ...                    # Plus resume_checkpoint/ created during training
 ```
 
-Maintaining glucose levels is a life-long optimisation problem, complicated due to the disturbances associated with daily events (meals, exercise, stress.. etc), delays present in glucose sensing and insulin action, partial observability, and safety constraints among others. A simulation of glucose regulation, using a RL-based strategy is shown below, where the optimal glucose range is shaded in green severe hypoglycemia / hyperglycemia ranges highlighted by the red dotted line. The blood glucose measurements are presented in the top, while the administered insulin by the RL agent is presented in the bottom. The disturbances related to meal events and the carbohydrate content of the meals are presented in red.
+---
 
-![Glucose Regulation](img/gif_glucose.gif)
+## 2. Step-by-Step Setup (For Beginners)
 
-![#f03c15](https://placehold.co/15x15/f03c15/f03c15.png) `Note: Existing classical control algorithms (PID, MPC) can successfully control glucose levels well when there is limited disturbances and uncertainty. However, during daily MEALS (a disturbance to the system) people with T1D have to be pro-active (to reduce uncertainty) and plan in advance (typically decide 20-minutes in advance what they will be having and manually estimate the amount of carbohydrates present in the meal). This adds a significant cognitive burden, and errors associated with the manual process (e.g., estimating carbs) leads to sub-optimal glucose regulation. Therefore, in this work the main aim is to fully automate treatment, where the RL algorithms are not given any information related to upcoming meal events or carb contents and tested against challenging meal protocols (e.g., meals with large CHO for large disturbances, simulate the real world with skipped meals). If these conditions are relaxed, existing methods perform very well.`
+### Step 1: Open a Terminal in `G2P2C`
+Open **PowerShell** (Windows) or **Terminal** (macOS/Linux) and navigate into the `G2P2C` folder:
 
-Example training curves of RL algorithms for selected in-silico subjects are presented below (the mean and standard deviation of the total reward achieved against environment steps for evaluation simulations are presented). The in-silico subjects can be considered as unique environments, Adolescent6 is the hardest to control while Adolescent0 is the easiest. Please refer publications below for detailed results and comparisons against standard clinical treatment approaches.  
-
-<p align="center">
-<img src="img/reward_curves.png" width="90%" alt="Reward Curves">
-</p>
-
-Performance comparison of clinical treatment strategies (BBI, BBHE: these require manual meal announcement and CHO estimation) and RL strategis (please find a comparison against other implementations of RL-based strategies in previous work in our [paper](https://www.sciencedirect.com/science/article/pii/S1746809423012727)). G2P2C achieved a better reward performance against other RL algorithms and comparable performance against clinical strategies in the adult in-silico cohort. 
-
-<p align="center">
-<img src="img/table_results.png" width="50%" alt="Reward Curves">
-</p>
-
-![#f03c15](https://placehold.co/15x15/f03c15/f03c15.png) `Note: For RL, each in-silico subject can be considered as a unique environment. It is important to test against the full cohorts of the in-silico population, due to their varying glucose dynamics which results in some subjects being very easy to control while some are much harder. The results of our best performing RL algorithm (G2P2C) against different subjects is presented below (the ranking of the difficulty was consistent across other RL algorithms as well, refer publications for detailed results). `
-
-<p align="center">
-<img src="img/results.png" width="90%" alt="Results">
-</p>
-
-![#c5f015](https://placehold.co/15x15/c5f015/c5f015.png) `Note: Additional resources released for researchers/developers:`
-- You can find more details and an online-demonstration tool of our RL-based glucose control algorithms by visiting [**CAPSML**](https://capsml.com/).
-- A high performance simulation environment which aims to facilitate the development of Reinforcement Learning based Artificial Pancreas Systems: [GluCoEnv](https://github.com/chirathyh/GluCoEnv).
-
-Project Contributions
--- 
-* We formulate the glucose regulation problem as a continuing continous control problem in an POMDP environemnt. We use the average reward RL setting and the Proximal Policy Optimisation (PPO) algorithm to develop a system which eliminates the requirement of carbohydrate estimation aiming to reduce the cognitive burden on people with T1D [[Paper]](https://ieeexplore.ieee.org/abstract/document/9871054) .<br>
-* The control space (i.e., the insulin secretion rate) consists of very small doses of insulin known as basal insulin and larger doses called bolus insulin which is used to counter large glucose fluctuations. We propose a non-linear continuous action space, inspired by clinical treatment to overcome challenges (skewed action distribution / redundant actions) associated with the continuous action space which improves the performance and efficiency in learning  [[Paper]](https://link.springer.com/chapter/10.1007/978-3-031-22695-3_39) .<br>
-* G2P2C: Glucose Control by Glucose Prediction and Planning, a deep reinforcement learning algorithm based on PPO, which introduced two auxiliary phases; model learning and planning. The model learning phase learns a glucose dynamics model while the planning phase fine-tunes the learnt policy to a short-horizon to counter the short-term fluctuations of glucose. The system eliminates the need for carbohydrate estimation and meal announcement [[Paper]](https://www.sciencedirect.com/science/article/pii/S1746809423012727). 
-
-## Deep Dive: Models & Architecture
-
-This repository ships with multiple advanced RL controllers (`agents/` directory) that treat each in-silico patient as an independent POMDP environment. 
-
-### 1. G2P2C (Glucose Control by Glucose Prediction & Planning)
-The flagship model of this repository, G2P2C, employs a 3-phase training architecture extending standard PPO:
-
-```mermaid
-flowchart TD
-    subgraph G2P2C_Arch ["G2P2C Agent Architecture"]
-        direction TB
-        subgraph Phase1 ["Phase 1: RL Optimization (PPO)"]
-            PPO["Proximal Policy Optimization"]
-            Action["Insulin Action"]
-            Value["Value Estimation"]
-            PPO -->|Actor Network| Action
-            PPO -->|Critic Network| Value
-        end
-        
-        subgraph Phase2 ["Phase 2: Model Learning"]
-            EnvModel["Glucose Dynamics Model"]
-            State["State: CGM"]
-            NextState["Next Glucose Level"]
-            State --> EnvModel
-            Action --> EnvModel
-            EnvModel -->|Predicts| NextState
-        end
-
-        subgraph Phase3 ["Phase 3: Planning"]
-            Plan["Short-Horizon Planner"]
-            FinalAction["Optimized Immediate Action"]
-            NextState --> Plan
-            Plan -->|Fine-tunes| FinalAction
-        end
-    end
-```
-- **Phase 1 (Base Policy):** Learns a robust general policy using PPO.
-- **Phase 2 (Dynamics Model):** Simultaneously learns an internal predictive model of how the patient's glucose responds to insulin over time.
-- **Phase 3 (Planning):** Uses the predicted trajectory to perform a short-horizon optimization step, refining the immediate insulin dosage to prevent sudden spikes or drops.
-
-### 2. Supported Baseline Agents
-- **PPO (Proximal Policy Optimization):** The standard on-policy actor-critic algorithm used as the foundation.
-- **SAC (Soft Actor-Critic):** An off-policy algorithm emphasizing maximum entropy for better exploration and robustness.
-- **A2C (Advantage Actor-Critic):** A standard synchronous actor-critic baseline.
-- **TD3 (Twin Delayed DDPG):** An off-policy algorithm that reduces overestimation bias in Q-learning.
-- **Clinical Baselines (BB / BBHE):** Standard Basal-Bolus controllers requiring manual meal announcements for comparison.
-
-
-Using the project
---
-
-<h4>Installation</h4>
-
-* Create and activate a Python3.10.12 virtual environment.
-* Clone the repository: <code>git clone https://github.com/ROHAN2027/Minorproject.git</code>.<br>
-* Go to the project folder (G2P2C): <code>cd G2P2C</code>
-* Install the required Python libraries <code>requirements.txt</code>. 
-* Create an environment file <code>.env</code> at the root of the project folder with <code>MAIN_PATH=path-to-this-project</code>.<br>
-
-<h4>Prerequsites</h4>
-Install [[simglucosev0.2.2]](https://github.com/jxx123/simglucose) which is an open source version of the UVA/Padova 2008 simulator approved by the FDA (Recommended to install using <code>pip install -e .</code>, the simglucose 0.2.2 source code is available in the environments folder). The simulation environment and scenarios used in this project are extended from the original environment.
-
-<h4>Quick Start</h4>
-
-Running a **Proximal Policy Optimisation (PPO)** algorithm for glucose control. More information related to state-action space, reward formulations: [Paper](https://ieeexplore.ieee.org/abstract/document/9871054) .
-```
-cd experiments 
-python run_RL_agent.py --agent ppo --folder_id test --patient_id 0 --return_type average --action_type exponential --device cpu --seed 3 --debug 0
+```powershell
+cd "C:\path\to\minnor project\G2P2C"
 ```
 
-Running a clinical treatment strategy based on **basal-bolus (BB)** control. More info: [Paper](https://ieeexplore.ieee.org/abstract/document/9871054) .
+### Step 2: Create & Activate a Virtual Environment (`.venv`)
+> **Note:** The dependencies in `requirements.txt` are verified with **Python 3.13.5** in `.venv` (if you already have `.venv` in the parent folder, just activate it).
+
+**Windows (PowerShell):**
+```powershell
+python -m venv ..\.venv
+..\.venv\Scripts\Activate.ps1
 ```
-cd experiments
-python run_clinical_treatment.py --folder_id temp --carb_estimation_method real
-```
+> **Tip:** If PowerShell blocks `Activate.ps1` with an execution policy error, run:
+> `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned`
 
-Analyze non-linear action-space formulations. Evaluate different action space formulations by specifying <code>--action_type</code> : <code>linear, exponential, proportional quadratic, quadratic</code>. More info: [Paper](https://ieeexplore.ieee.org/abstract/document/9871054) . 
-```
-cd experiments
-python run_RL_agent.py --agent ppo --folder_id test --patient_id 0 --return_type average --action_type exponential --device cpu --seed 3 --debug 0
-```
-
-Running the G2P2C (Glucose Control by Glucose Prediction and Planning)  algorithm. More info: [Paper](https://ieeexplore.ieee.org/abstract/document/9871054) .
-```
-cd experiments
-python run_RL_agent.py --agent g2p2c --folder_id test --patient_id 0 --return_type average --action_type exponential --device cpu --seed 3 --debug 0
-```
-
-<h4>Running Experiments</h4>
-
-* **Setup simulation environment and scenario**.\
-The parameters of the environment such as the meal protocol, sensor / pump hardware can be setup using the <code>/utils/options.py</code> file.
-* **Setup agent parameters**\
-Parameters of target agents can be setup using the <code>parameters.py</code> file located in the respective project folder e.g. <code>/agents/ppo/parameters.py</code>
-* **Run experiment**\
-The required experiments can be run as highlighted in the **Quick Start** section.
-
-### Experiment Pipeline Overview
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant Script as "run_RL_agent.py"
-    participant Env as "simglucose (UVA/Padova)"
-    participant Agent as "RL Controller"
-
-    User->>Script: Execute Training (Agent, Patient ID)
-    Script->>Env: Initialize Patient Scenario (Meals, HW)
-    Script->>Agent: Initialize Networks (Actor/Critic)
-    
-    loop Training Episode (e.g., 2000 steps)
-        Env->>Agent: State (CGM Reading)
-        Agent->>Agent: Process through Policy
-        Agent->>Env: Action (Insulin Dosage)
-        Env->>Env: Simulate Metabolism & Time Step
-        Env->>Agent: Next State, Reward, Done flag
-        Agent->>Agent: Store Transition in Buffer
-    end
-    
-    Script->>Agent: Update Networks (Compute Gradients)
-    Script->>User: Save Logs, Models to /results/
+**macOS / Linux:**
+```bash
+python3 -m venv ../.venv
+source ../.venv/bin/activate
 ```
 
-<h4>Project Folder Structure</h4>
-<pre>
-sys_control
-|- agents: control scripts (e.g.pid, mpc, rl)
-|  |- ppo (an example agent)
-|  |  |- core.py
-|  |  |- parameters.py
-|  |  |- models.py
-|  |  |- worker.py
-|  |  |- ppo.py
-|- environment: The simglucose environment. (Not a must simglucose can be install anywhere)
-|- experiments: Folder where experiments are carried out.
-|- utils: scripts for common functions across experiments.
-|- results: experiment results will be saved here in seperate folders
-|- visualiser: to visualise / debug agent training using jupyter notebooks
-</pre>
+### Step 3: Install Required Packages
+With `(.venv)` active, install everything from `requirements.txt`:
 
-The output of an experiment will be saved in <code>/results</code> under the user-specified folder name.<br>
-
-<pre>
-Root (Folder Name i.e. Experiment Name)
-|- checkpoint
-|- code
-|- testing
-|  |- data
-|  |- graphs
-|- training
-|  |- data
-|  |- graphs
-|- args.json
-|- debug.log
-|- explained_var.csv
-</pre>
-
-<h4>Visualizing Results</h4>
-
-A plotting library is developed to plot the glucose, insulin, and meal fluctuations of a simulation. Jupyter notebooks are used for the visualisations where ready made scripts available to analyse the results on individual / cohort levels and conduct statistical tests.
-
-* **individual_analyzer.ipynb**: plot learning curves for an individual T1D subject (3 random seeds).
-* **cohort_analyzer.ipynb**: plot aggregate results for a given T1D cohort / protocol / agent; stats / metrics for the cohort. 
-* **compare_agents.ipynb**: compare agents (e.g., ppo, g2p2c) in an individual T1D subject level.
-
-![Artificial Pancreas System](img/glucose.png)
-
-### Citing
-```
-@article{hettiarachchi2023reinforcement,
-  title={Reinforcement Learning-based Artificial Pancreas Systems to Automate Treatment in Type 1 Diabetes},
-  author={Hettiarachchi, Chirath},
-  year={2023},
-  publisher={The Australian National University}
-}
-```
-```
-@article{hettiarachchi2024g2p2c,
-  title={G2P2C—A modular reinforcement learning algorithm for glucose control by glucose prediction and planning in Type 1 Diabetes},
-  author={Hettiarachchi, Chirath and Malagutti, Nicolo and Nolan, Christopher J and Suominen, Hanna and Daskalaki, Elena},
-  journal={Biomedical Signal Processing and Control},
-  volume={90},
-  pages={105839},
-  year={2024},
-  publisher={Elsevier}
-}
-```
-```
-@inproceedings{hettiarachchi2022non,
-  title={Non-linear Continuous Action Spaces for Reinforcement Learning in Type 1 Diabetes},
-  author={Hettiarachchi, Chirath and Malagutti, Nicolo and Nolan, Christopher J and Suominen, Hanna and Daskalaki, Elena},
-  booktitle={AI 2022: Advances in Artificial Intelligence: 35th Australasian Joint Conference, AI 2022, Perth, WA, Australia, December 5-8, 2022, Proceedings},
-  pages={557--570},
-  year={2022},
-  organization={Springer}
-}
-```
-```
-@inproceedings{hettiarachchi2022reinforcement,
-  title={A Reinforcement Learning Based System for Blood Glucose Control without Carbohydrate Estimation in Type 1 Diabetes: In Silico Validation},
-  author={Hettiarachchi, Chirath and Malagutti, Nicolo and Nolan, Christopher and Daskalaki, Eleni and Suominen, Hanna},
-  booktitle={2022 44th Annual International Conference of the IEEE Engineering in Medicine \& Biology Society (EMBC)},
-  pages={950--956},
-  year={2022},
-  organization={IEEE}
-}
+```powershell
+pip install -r requirements.txt
 ```
 
-Acknowledgement
---
+### Step 4: Create Your `.env` File
+Copy `example.env` to `.env` inside `G2P2C/`:
 
-This research is funded by the Australian National University and the Our Health in Our Hands initiative; and by the National Computational Infrastructure (NCI Australia), and NCRIS enabled capability supported by the Australian Government. 
+**Windows (PowerShell):**
+```powershell
+Copy-Item example.env .env
+```
+**macOS / Linux:**
+```bash
+cp example.env .env
+```
 
+Now open `G2P2C/.env` in any text editor and set:
+1. `MAIN_PATH` — the **full absolute path** to your `G2P2C` folder (for example: `C:\Users\YourName\Desktop\minnor project\G2P2C`).
+2. `GROQ_API_KEY` *(optional)* — only needed if you want to use the **Food Vision** photo-to-carbs feature in `simulation_app.py` or `food_vision.py`. You can create a key at [console.groq.com](https://console.groq.com/).
 
+---
+
+## 3. How to Run the Web App (`simulation_app.py`)
+
+Make sure your `.venv` is active and you are inside `G2P2C/`:
+
+```powershell
+streamlit run simulation_app.py
+```
+
+Your browser will open at `http://localhost:8501`. Inside the app you can:
+1. **Pick a Subject** (e.g., `Adult #002`) — only patients that have both `_Actor.pth` and `_Critic.pth` files in `trained_weights/` appear in the dropdown.
+2. **Choose a Simulation Horizon** (`30 Hours (+6h Post-Dinner) [Recommended]` is selected by default so dinner has time to settle; `Auto-Extend` runs until recovery or 36h max).
+3. **Set Scenario Preset, Meal Variation & Seed**:
+   - Choose `Custom Meal Protocol` or one of the built-in 30h report presets (`Normal Meal` or `Meal Variation ±25%`).
+   - Adjust **Random Meal Variation (±%)** (`0%` to `50%`) and **Random Seed**.
+4. **Configure Meals** (Breakfast, Lunch, Dinner) in two ways:
+   - **Manual Entry:** Pick foods from `food_database.py` (Indian & Western dishes) and quantities, or enter total carbs directly.
+   - **Scan Photo (AI Food Vision):** Upload a photo, use your webcam, or scan the **Phone QR Bridge** (connects your phone on the same Wi-Fi network via `?mobile_snap=1`) to detect food items and carbs automatically using Groq Vision + `indb.xlsx` + `food_database.py`. Supports `.jpg`, `.jpeg`, `.png`, `.webp`, and `.heic`.
+5. Click **Run Simulation** to view:
+   - Interactive **Glucose Trace** (`mg/dL`, with `70–180 mg/dL` target band) and **Insulin Delivery** (`U/min`) charts.
+   - **Clinical Metrics:** `Mean Blood Glucose`, `Time In Range (TIR 70–180)`, `TAR (>180)`, `TBR (<70)`, `CV (%)`, `LBGI`, `HBGI`, `Risk Index (RI)`, and **Meal Recovery Times**.
+6. *(Optional)* Open **Batch Evaluate All Available Adult Patients (Report Table)** at the bottom to run all trained subjects in `trained_weights/` at once and download `.csv` tables.
+
+### Testing Food Vision Standalone
+You can also test photo-to-carb detection from the terminal (requires `GROQ_API_KEY` in `.env`):
+```powershell
+python food_vision.py path\to\food_photo.jpg
+```
+
+---
+
+## 4. How to Train Your Own Model (`kaggle_train_g2p2c.py`)
+
+You can train a G2P2C model for any adult patient (`adult#001` through `adult#010`) using `kaggle_train_g2p2c.py`.
+
+### Patient ID Table
+| Patient | `--patient_id` | Saved Weight Filenames |
+|---|---|---|
+| `adult#001` | `20` | `g2p2c_adult_001_Actor.pth` / `g2p2c_adult_001_Critic.pth` |
+| `adult#002` | `21` | `g2p2c_adult_002_Actor.pth` / `g2p2c_adult_002_Critic.pth` |
+| `adult#003` | `22` | `g2p2c_adult_003_Actor.pth` / `g2p2c_adult_003_Critic.pth` |
+| ... | ... | ... |
+| `adult#010` | `29` | `g2p2c_adult_010_Actor.pth` / `g2p2c_adult_010_Critic.pth` |
+
+> **Important Note about `.env`:** `kaggle_train_g2p2c.py` rewrites `G2P2C/.env` with `MAIN_PATH=...` when it starts. If you already added `GROQ_API_KEY` to `.env`, back it up or re-add `GROQ_API_KEY` after running training.
+
+### Option A: Quick Local Test (Fast Sanity Check)
+Runs a short debug training (`4,000` interactions + `3` validation trials) on CPU to verify the pipeline works:
+
+```powershell
+python kaggle_train_g2p2c.py --patient_id 20 --device cpu --debug 1
+```
+
+### Option B: Full Training (Local GPU or Kaggle)
+Full training runs `800,000` interactions + `500` validation trials (recommended on GPU; note that SimGlucose steps run on CPU so training still takes time):
+
+```powershell
+python kaggle_train_g2p2c.py --patient_id 20 --device cuda --debug 0
+```
+
+During training, a resume checkpoint (`Actor.pth`, `Critic.pth`, `state.json`) is saved every 5 rollouts in `trained_weights/resume_checkpoint/`. To **resume** from that checkpoint if interrupted:
+```powershell
+python kaggle_train_g2p2c.py --patient_id 20 --device cuda --debug 0 --resume 1
+```
+
+Training logs and intermediate checkpoints go to `results/g2p2c_adult_<num>_seed<seed>/`, and the final weights are copied automatically to `trained_weights/g2p2c_adult_<num>_Actor.pth` and `_Critic.pth`.
+
+### Option C: Training on Kaggle
+1. Upload the `G2P2C/` folder as a Kaggle Dataset (or clone your repository into `/kaggle/working/`).
+2. Enable **GPU** in the Kaggle notebook settings and install dependencies from `requirements.txt` (if not already present).
+3. Run:
+   ```bash
+   python kaggle_train_g2p2c.py --patient_id 20 --device cuda --debug 0
+   ```
+4. When finished, download your weights from `/kaggle/working/trained_weights/`.
+
+---
+
+## 5. How to Load & Evaluate Your Trained Model
+
+### Method 1: Evaluate in the Web App (Recommended)
+1. Copy both weight files into `G2P2C/trained_weights/` using the exact naming convention:
+   ```text
+   trained_weights/
+   ├── g2p2c_adult_001_Actor.pth
+   └── g2p2c_adult_001_Critic.pth
+   ```
+2. Run `streamlit run simulation_app.py`.
+3. Select your patient in the **Subject** dropdown for single-patient charts/metrics, or use **Batch Evaluate All Available Adult Patients** to generate a full summary CSV.
+
+### Method 2: Load & Evaluate in Python
+You can also evaluate a trained model directly from a Python script inside `G2P2C/` using the helper functions in `simulation_app.py` (note: `meal_amounts` and `meal_times_minutes` must be **6-element lists** `[breakfast, snack1, lunch, snack2, dinner, snack3]`):
+
+```python
+from simulation_app import (
+    create_sim_args,
+    load_model,
+    run_simulation,
+    compute_clinical_metrics,
+)
+
+# 1. Build simulation arguments for adult#002 (patient_id=21)
+args = create_sim_args(
+    patient_id=21,
+    meal_amounts=[60, 0, 50, 0, 70, 0],          # [B, snack1, L, snack2, D, snack3] in grams
+    meal_times_minutes=[450, 0, 840, 0, 1200, 0], # 07:30, -, 14:00, -, 20:00, -
+    duration_hours=30.0,
+    meal_variance_pct=0.0,                        # 0 = fixed meals, 25 = ±25% random
+)
+
+# 2. Load Actor & Critic weights
+policy = load_model(
+    actor_path="trained_weights/g2p2c_adult_002_Actor.pth",
+    critic_path="trained_weights/g2p2c_adult_002_Critic.pth",
+    _args=args,
+    device="cpu",
+)
+
+# 3. Run simulation and print clinical metrics
+sim_data = run_simulation(policy, args, device="cpu", seed=100, duration_hours=30.0)
+metrics = compute_clinical_metrics(sim_data["glucose"])
+print(metrics["numeric"])
+```
+> **Note:** Importing `simulation_app` in a standalone Python script may print harmless Streamlit `missing ScriptRunContext` warnings in the terminal because `simulation_app.py` sets Streamlit page config at module import time.
+> Also, G2P2C saves full PyTorch modules (`torch.save(self.Actor, ...)`), so `ActorCritic` in `agents/g2p2c/models.py` loads them with `weights_only=False`.
+
+---
+
+## 6. How to Add a New Controller in `simulation_app.py`
+
+Right now, `simulation_app.py` only exposes `🤖 G2P2C (AI)` in the **Controller** dropdown. Follow these steps to add your own controller (for example, `BasalBolusController` from `agents/std_bb/BBController.py`, a PID controller, or another RL model):
+
+### Step 1: Create or Import Your Controller
+Place your controller in `agents/` (for example, `agents/my_controller/controller.py`).
+There are two kinds of controllers:
+- **RL controllers** (like `G2P2C` / `ActorCritic`): `get_action(cur_state, feat)` returns a normalized action in `[-1, 1]`, which is converted to insulin rate (`U/min`) via `pump.action(agent_action=..., ...)`.
+- **Direct / clinical controllers** (like `BasalBolusController` in `agents/std_bb/BBController.py`): directly output insulin rate in `U/min` (bypass `pump.action(...)`). Note that if you use the built-in `BasalBolusController`, you must also set `args.sampling_rate = 5` on `args` and call `controller.get_action(meal=meal_carbs, glucose=state.CGM)`.
+
+### Step 2: Add It to the Controller Dropdown
+In `simulation_app.py`, locate the `Controller` selectbox inside `main()` (around line 1513) and add your option:
+
+```python
+controller = st.selectbox(
+    'Controller',
+    ['🤖 G2P2C (AI)', '💉 Basal-Bolus (Baseline)', '⚡ My Controller'],
+    label_visibility='collapsed'
+)
+```
+
+### Step 3: Load & Run Your Controller
+1. **In `main()` (around lines 1883–1895):** Only call `load_model(...)` when `controller == '🤖 G2P2C (AI)'`. For a custom controller, instantiate your controller object instead and pass both `controller` and `policy` (or your controller instance) into `run_simulation(...)`.
+2. **In `run_simulation(...)` (around lines 1052–1062):** Update the action selection inside the simulation loop:
+   ```python
+   if controller_name == '🤖 G2P2C (AI)':
+       with torch.no_grad():
+           policy_step = policy.get_action(cur_state, feat)
+       selected_action = policy_step['action'][0]
+       rl_action, pump_action = pump.action(
+           agent_action=selected_action,
+           prev_state=init_state, prev_info=None
+       )
+   else:
+       # Example for a direct controller returning U/min:
+       # (Track previous state/info or pass current CGM & meal carbs)
+       pump_action = my_controller.get_action(...)
+   ```
+   *(Note: before the loop starts, `run_simulation()` currently runs `args.calibration` steps using `std_basal`; keep that calibration block as-is unless your controller calibrates differently.)*
+3. **In `_run_batch_for_protocol(...)` (around line 2113, optional):** If you want your new controller to work with the **Batch Evaluate All Available Adult Patients** buttons too, mirror the same `if/else` controller logic there.
+
+---
+
+## 7. Common Issues & Fixes
+
+- **`MAIN_PATH` errors or `decouple.UndefinedValueError`:** Make sure `.env` exists inside `G2P2C/` (copied from `example.env`) and `MAIN_PATH` points to your exact `G2P2C` folder path.
+- **No subjects appear in the Subject dropdown:** Check `G2P2C/trained_weights/` for matching file pairs named `g2p2c_adult_XXX_Actor.pth` and `g2p2c_adult_XXX_Critic.pth`.
+- **Food Vision says `GROQ_API_KEY not found`:** Add `GROQ_API_KEY=gsk_...` to `G2P2C/.env` and restart Streamlit. (Remember `kaggle_train_g2p2c.py` overwrites `.env`, so re-add the key if you ran training.)
+- **PowerShell refuses to activate `.venv`:** Run `Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned` once in PowerShell.
+- **`IndexError` when calling `create_sim_args` manually:** Always pass **6-element** lists for `meal_amounts` and `meal_times_minutes` (e.g., `[60, 0, 50, 0, 70, 0]`).
+- **`gym` `Cannot re-register id: simglucose-...` error:** Always pass a fresh unique `env_id` (as `simulation_app.py` does with `uuid.uuid4()`) if calling `utils.core.get_env` multiple times in one process.
